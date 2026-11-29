@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
     recipes_dir: Path = REPO_DIR / "recipes"
     database_url: str | None = None
     provider_catalog_path: Path = APP_DIR / "llm" / "registry.yaml"
+    # Downloaded local models (FastEmbed, sentence-transformers…); a Docker volume in compose.
+    model_cache_dir: Path = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
 
     cors_origins: list[str] = ["http://localhost:4200", "http://127.0.0.1:4200"]
 
@@ -44,6 +47,11 @@ class Settings(BaseSettings):
     discovery_timeout_s: float = 6.0
     discovery_ttl_s: float = 300.0
     status_timeout_s: float = 2.5
+    # CPU-only Ollama is slow to read long prompts, so local generation gets a longer timeout.
+    local_llm_timeout_s: float = 600.0
+
+    max_upload_mb: int = 25
+    max_upload_pages: int = 300
 
     @property
     def resolved_database_url(self) -> str:

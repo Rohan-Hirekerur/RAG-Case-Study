@@ -27,7 +27,7 @@ async def test_registry_lists_components_with_schema_and_defaults(
     assert ticker["params_schema"]["properties"]["mode"]["enum"] == ["steady", "jittery"]
 
     filtered = (await client.get("/api/registry", params={"stage": "parser"})).json()
-    assert filtered == []
+    assert [c["meta"]["id"] for c in filtered] == ["parser.pypdf"]
     assert (await client.get("/api/registry", params={"stage": "bogus"})).status_code == 422
     assert (await client.get("/api/registry/demo.ticker")).json()["meta"]["name"] == "Demo ticker"
     assert (await client.get("/api/registry/parser.nope")).status_code == 404

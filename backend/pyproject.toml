@@ -27,6 +27,11 @@ dependencies = [
     "langchain-google-genai>=4.5",
     "langchain-openai>=1.8",
     "chromadb-client==1.5.9",
+    "pypdf>=6",
+    "fastembed>=0.7",
+    "langchain-text-splitters>=1.0",
+    "reportlab>=4.4",
+    "rapidfuzz>=3.10",
 ]
 
 [dependency-groups]

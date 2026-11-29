@@ -1,0 +1,226 @@
+"""Stage interfaces. Each registered algorithm subclasses one of these.
+
+Components stay framework-agnostic: they take plain inputs and return plain models, so LangGraph
+nodes, scripts and tests can all call them directly. Heavy CPU work is synchronous and the
+pipelines run it in a worker thread; network work is async.
+"""
+
+from __future__ import annotations
+
+from abc import abstractmethod
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any, Literal
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from app.core.documents import Chunk, ParsedDocument, RetrievedChunk
+from app.llm.cache import EmbeddingCache
+from app.registry import Component
+
+InputType = Literal["query", "document"]
+TokenCallback = Callable[[str], Awaitable[None]]
+
+
+class Parser(Component):
+    @abstractmethod
+    def parse(self, data: bytes, filename: str) -> ParsedDocument: ...
+
+
+class Chunker(Component):
+    @abstractmethod
+    def chunk(self, document: ParsedDocument) -> list[Chunk]: ...
+
+
+class EmbeddingInfo(BaseModel):
+    model_key: str = Field(description="Cache key for this model and its settings")
+    model: str
+    dims: int
+    max_tokens: int | None = None
+    query_prefix: str = ""
+    document_prefix: str = ""
+
+
+class EmbedStats(BaseModel):
+    count: int
+    cached: int
+    computed: int
+    duration_ms: float
+
+
+class Embedder(Component):
+    @abstractmethod
+    def info(self) -> EmbeddingInfo: ...
+
+    @abstractmethod
+    def _embed_sync(self, texts: list[str]) -> np.ndarray:
+        """Embed already-prefixed texts; returns float32 (n, dims). Called in a worker thread."""
+
+    def prefixed(self, texts: Sequence[str], input_type: InputType) -> list[str]:
+        info = self.info()
+        prefix = info.query_prefix if input_type == "query" else info.document_prefix
+        return [prefix + text for text in texts]
+
+    async def embed(
+        self,
+        texts: Sequence[str],
+        input_type: InputType,
+        cache: EmbeddingCache | None = None,
+    ) -> tuple[np.ndarray, EmbedStats]:
+        """Embed texts, reusing cached vectors (keyed by model, input type and text)."""
+        import time
+
+        import anyio
+
+        started = time.perf_counter()
+        inputs = self.prefixed(texts, input_type)
+        info = self.info()
+        found: list[np.ndarray | None] = (
+            await cache.get_many(info.model_key, input_type, inputs)
+            if cache
+            else [None] * len(inputs)
+        )
+        missing = [i for i, vec in enumerate(found) if vec is None]
+        if missing:
+            computed = await anyio.to_thread.run_sync(
+                self._embed_sync, [inputs[i] for i in missing], limiter=_cpu_limiter()
+            )
+            if cache:
+                await cache.put_many(
+                    info.model_key, input_type, [inputs[i] for i in missing], computed
+                )
+            for row, i in enumerate(missing):
+                found[i] = computed[row]
+        matrix = (
+            np.vstack([v for v in found if v is not None]).astype(np.float32)
+            if inputs
+            else np.zeros((0, info.dims), dtype=np.float32)
+        )
+        stats = EmbedStats(
+            count=len(inputs),
+            cached=len(inputs) - len(missing),
+            computed=len(missing),
+            duration_ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+        return matrix, stats
+
+
+_LIMITER: Any = None
+
+
+def _cpu_limiter() -> Any:
+    """One CPU-heavy model call at a time: the Docker VM is small and shared with Ollama."""
+    global _LIMITER
+    if _LIMITER is None:
+        import anyio
+
+        _LIMITER = anyio.CapacityLimiter(1)
+    return _LIMITER
+
+
+class SearchHit(BaseModel):
+    id: str
+    distance: float
+    score: float
+    document: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class VectorStore(Component):
+    @abstractmethod
+    async def upsert(
+        self, collection: str, chunks: Sequence[Chunk], vectors: np.ndarray
+    ) -> int: ...
+
+    @abstractmethod
+    async def search(self, collection: str, vector: np.ndarray, k: int) -> list[SearchHit]: ...
+
+    @abstractmethod
+    async def count(self, collection: str) -> int:
+        """Number of vectors in the collection, or 0 if it doesn't exist."""
+
+    @abstractmethod
+    async def delete(self, collection: str) -> None: ...
+
+
+class RetrievalResult(BaseModel):
+    hits: list[RetrievedChunk]
+    query_text: str = Field(description="Exactly what was embedded (with any prefix)")
+    query_vector_preview: list[float] = Field(default_factory=list)
+    embed_ms: float = 0
+    search_ms: float = 0
+
+
+class Retriever(Component):
+    @abstractmethod
+    async def retrieve(
+        self,
+        query: str,
+        *,
+        embedder: Embedder,
+        store: VectorStore,
+        collection: str,
+        cache: EmbeddingCache | None = None,
+    ) -> RetrievalResult: ...
+
+
+class ContextItem(BaseModel):
+    number: int = Field(ge=1, description="The [n] the LLM uses to cite this source")
+    chunk_id: str
+    pages: list[int]
+    tokens: int
+    text: str
+
+
+class ContextResult(BaseModel):
+    text: str
+    items: list[ContextItem]
+    dropped: list[str] = Field(default_factory=list, description="Chunk ids over the budget")
+    tokens: int
+    budget: int
+
+
+class ContextBuilder(Component):
+    @abstractmethod
+    def build(self, question: str, hits: Sequence[RetrievedChunk]) -> ContextResult: ...
+
+
+class GenerationResult(BaseModel):
+    text: str
+    provider: str
+    model: str
+    latency_ms: float
+    ttft_ms: float | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cached: bool = False
+    messages: list[dict[str, str]] = Field(default_factory=list)
+
+
+class Citation(BaseModel):
+    number: int
+    chunk_id: str | None
+    pages: list[int] = Field(default_factory=list)
+    valid: bool
+    occurrences: int = 1
+
+
+class CitationResult(BaseModel):
+    citations: list[Citation]
+    invalid_numbers: list[int] = Field(default_factory=list)
+    sentences: int
+    cited_sentences: int
+    abstained: bool = False
+
+    @property
+    def coverage(self) -> float:
+        return self.cited_sentences / self.sentences if self.sentences else 0.0
+
+
+class CitationStrategy(Component):
+    @abstractmethod
+    def instructions(self) -> str:
+        """Text added to the prompt telling the model how to cite."""
+
+    @abstractmethod
+    def postprocess(self, answer: str, context: ContextResult) -> CitationResult: ...
