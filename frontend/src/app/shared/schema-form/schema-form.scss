@@ -1,0 +1,58 @@
+.schema-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px 28px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.field__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.field__label {
+  font: var(--mat-sys-title-small);
+}
+
+.field__value {
+  color: var(--mat-sys-primary);
+}
+
+.field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field__slider {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.field__hint {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.field__unsupported {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}

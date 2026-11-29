@@ -1,0 +1,59 @@
+.lab-header {
+  --group: var(--app-ingestion);
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+
+  &[data-group='query'] {
+    --group: var(--app-query);
+  }
+
+  &[data-group='evaluation'] {
+    --group: var(--app-evaluation);
+  }
+
+  h1 {
+    margin: 2px 0 6px;
+    font: var(--mat-sys-headline-medium);
+  }
+
+  p {
+    margin: 0;
+    max-width: 70ch;
+  }
+
+  .eyebrow {
+    color: var(--group);
+  }
+}
+
+.lab-header__badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--group) 16%, transparent);
+  color: var(--group);
+
+  mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.tab-body {
+  padding: 24px 2px 8px;
+}
+
+.lab-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}

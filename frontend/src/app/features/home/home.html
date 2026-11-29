@@ -1,0 +1,57 @@
+<section class="hero">
+  <p class="eyebrow">Interactive case study</p>
+  <h1 class="hero__title">Every stage of Retrieval-Augmented Generation, made visible</h1>
+  <p class="hero__lede">
+    Upload a document, ask a question, and see what the system perceives at each stage. Swap the
+    algorithm at any stage and measure what changes, and why it matters for an enterprise.
+  </p>
+  <div class="hero__actions">
+    <a mat-flat-button routerLink="/labs/load-parse">
+      <mat-icon>play_arrow</mat-icon>
+      Start with stage 1
+    </a>
+    <a mat-stroked-button routerLink="/settings/providers">
+      <mat-icon>dns</mat-icon>
+      Check model providers
+    </a>
+  </div>
+</section>
+
+<section class="map" aria-label="The RAG pipeline">
+  @for (group of groups; track group.id) {
+    <div class="map__group" [attr.data-group]="group.id">
+      <div class="map__group-header">
+        <h2>{{ group.label }}</h2>
+        <span class="muted">{{ group.description }}</span>
+      </div>
+      <div class="map__cards">
+        @for (stage of stagesIn(group.id); track stage.slug) {
+          <a class="stage-card" [routerLink]="['/labs', stage.slug]">
+            <span class="stage-card__top">
+              <span class="stage-card__num">{{ stage.number }}</span>
+              <mat-icon class="stage-card__icon" aria-hidden="true">{{ stage.icon }}</mat-icon>
+            </span>
+            <span class="stage-card__title">{{ stage.title }}</span>
+            <span class="stage-card__summary">{{ stage.summary }}</span>
+            <span class="stage-card__phase">Playground in Phase {{ stage.phase }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<section class="modes" aria-label="Ways to explore">
+  @for (mode of modes; track mode.path) {
+    <a class="mode-card" [routerLink]="mode.path">
+      <mat-icon class="mode-card__icon" aria-hidden="true">{{ mode.icon }}</mat-icon>
+      <span class="mode-card__title">{{ mode.title }}</span>
+      <span class="mode-card__text">{{ mode.description }}</span>
+      <span class="mode-card__phase">Phase {{ mode.phase }}</span>
+    </a>
+  }
+</section>
+
+<section class="about surface-card">
+  <app-markdown-doc path="home" leadingTitle="demote" />
+</section>

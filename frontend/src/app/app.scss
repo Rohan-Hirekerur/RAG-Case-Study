@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.shell {
+  height: 100%;
+  background: var(--mat-sys-surface);
+}
+
+.shell__nav {
+  width: 268px;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.brand__name {
+  display: block;
+  font: var(--mat-sys-title-medium);
+}
+
+.brand__tag {
+  display: block;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.nav {
+  padding-top: 0;
+
+  [mat-subheader] {
+    font: var(--mat-sys-label-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mat-sys-on-surface-variant);
+    margin-top: 8px;
+  }
+}
+
+.nav__stage {
+  --group: var(--app-ingestion);
+
+  &[data-group='query'] {
+    --group: var(--app-query);
+  }
+
+  &[data-group='evaluation'] {
+    --group: var(--app-evaluation);
+  }
+}
+
+.nav__num {
+  display: inline-grid !important;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  color: var(--group);
+  background: color-mix(in srgb, var(--group) 16%, transparent);
+}
+
+.shell__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 16px;
+  height: 60px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--mat-sys-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.topbar__strip {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar__status {
+  flex-shrink: 0;
+}
+
+.page {
+  width: 100%;
+  max-width: var(--app-page-max);
+  margin: 0 auto;
+  padding: 28px 32px 64px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 599.98px) {
+  .topbar {
+    padding: 0 8px;
+    gap: 8px;
+  }
+
+  .page {
+    padding: 20px 16px 48px;
+  }
+}

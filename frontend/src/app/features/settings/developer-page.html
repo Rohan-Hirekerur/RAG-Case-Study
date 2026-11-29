@@ -1,0 +1,113 @@
+<header class="page-header">
+  <div>
+    <h1>Developer</h1>
+    <p>
+      Platform checks while the playground is being built: the live event stream, the component
+      registry and the available run types.
+    </p>
+  </div>
+</header>
+
+<section class="surface-card block" aria-labelledby="demo-heading">
+  <h2 id="demo-heading">Demo run</h2>
+  <p class="muted">
+    Starts a simulated pipeline on the backend and streams its events to this page over server-sent
+    events. The settings form below is generated from the component's parameter schema, the same way
+    every algorithm's settings will be.
+  </p>
+
+  @if (tickerSchema(); as schema) {
+    <app-schema-form [schema]="schema" [(value)]="params" [disabled]="busy()" />
+  } @else if (ticker.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading demo settings" />
+  } @else if (ticker.error()) {
+    <p class="error" role="alert">Couldn't load the demo component. Is the backend running?</p>
+  }
+
+  <div class="actions">
+    <button mat-flat-button (click)="start()" [disabled]="busy() || !tickerSchema()">
+      <mat-icon>play_arrow</mat-icon>
+      Start run
+    </button>
+    <button mat-stroked-button (click)="cancel()" [disabled]="!busy() || !view().runId">
+      <mat-icon>stop</mat-icon>
+      Cancel
+    </button>
+    <button mat-button (click)="resetParams()" [disabled]="busy()">Reset settings</button>
+  </div>
+
+  @if (startError(); as error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+
+  @if (view().status !== 'idle') {
+    <app-run-monitor [view]="view()" />
+  }
+</section>
+
+<section class="surface-card block" aria-labelledby="registry-heading">
+  <h2 id="registry-heading">Component registry</h2>
+  <p class="muted">
+    Every algorithm is a registered component that describes itself: what it does, its trade-offs,
+    its license and whether data leaves this machine. Each phase adds components here.
+  </p>
+  @if (components.value(); as items) {
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Stage</th>
+            <th>What it does</th>
+            <th>License</th>
+            <th>Data</th>
+            <th>Available</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items; track item.meta.id) {
+            <tr>
+              <td>
+                <div>{{ item.meta.name }}</div>
+                <div class="mono muted">{{ item.meta.id }}</div>
+              </td>
+              <td>{{ item.meta.stage }}</td>
+              <td>{{ item.meta.summary }}</td>
+              <td>{{ item.meta.license ?? '—' }}</td>
+              <td>{{ egressLabel(item) }}</td>
+              <td>
+                @if (item.availability.available) {
+                  <span class="ok">Yes</span>
+                } @else {
+                  <span class="warn">{{ item.availability.reasons?.join('; ') }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (components.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading components" />
+  }
+</section>
+
+<section class="surface-card block" aria-labelledby="kinds-heading">
+  <h2 id="kinds-heading">Run types</h2>
+  <p class="muted">
+    Every long operation is a run that streams events. Here is when each type arrives.
+  </p>
+  @if (runKinds.value(); as kinds) {
+    <ul class="kinds">
+      @for (kind of kinds; track kind.kind) {
+        <li class="kind" [attr.data-available]="kind.available">
+          <span class="mono kind__name">{{ kind.kind }}</span>
+          <span>{{ kind.description }}</span>
+          <span class="kind__phase">{{
+            kind.available ? 'Available' : 'Phase ' + kind.phase
+          }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

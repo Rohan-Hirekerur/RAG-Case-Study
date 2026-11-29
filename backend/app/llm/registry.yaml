@@ -1,0 +1,195 @@
+# Provider catalogue.
+#
+# Model IDs change often, so the entries below are curated *defaults* with teaching metadata.
+# The live list of models comes from each provider's discovery endpoint (see discovery.py), and
+# the Providers page shows whether each curated model is still offered.
+#
+# Free-tier figures were checked in November 2026 and are approximate; providers change them.
+version: 1
+
+providers:
+  ollama:
+    name: Ollama (local)
+    kind: ollama
+    egress: local
+    tier: local
+    discovery: ollama
+    services: [chat, embeddings]
+    docs_url: https://github.com/ollama/ollama/blob/main/docs/api.md
+    data_policy: Runs on this machine. Document text never leaves the device.
+    models:
+      - id: gemma4:e4b
+        type: chat
+        recommended: true
+        capabilities: [vision]
+        notes: Default local model. CPU-only here, so expect roughly 5–10 tokens per second.
+      - id: gemma4:12b-it-qat
+        type: chat
+        capabilities: [vision]
+        notes: Better answers but slower. Use for "private but slow" demos.
+      - id: nomic-embed-text
+        type: embedding
+        notes: Not installed yet. Pull with `ollama pull nomic-embed-text` before Phase 4.
+
+  groq:
+    name: Groq
+    kind: groq
+    env_key: GROQ_API_KEY
+    base_url: https://api.groq.com/openai/v1
+    egress: cloud
+    tier: free
+    discovery: openai_models
+    signup_url: https://console.groq.com/keys
+    docs_url: https://console.groq.com/docs/rate-limits
+    data_policy: Free tier. Review Groq's data-retention terms before sending confidential documents.
+    limits: {rpm: 30, rpd: 1000}
+    models:
+      - {id: openai/gpt-oss-120b, type: chat, recommended: true, capabilities: [tools, json]}
+      - {id: openai/gpt-oss-20b, type: chat, capabilities: [tools, json]}
+      - {id: llama-3.3-70b-versatile, type: chat, capabilities: [tools, json]}
+      - {id: llama-3.1-8b-instant, type: chat}
+
+  gemini:
+    name: Google Gemini (AI Studio)
+    kind: google_genai
+    env_key: GOOGLE_API_KEY
+    egress: cloud
+    tier: free
+    discovery: gemini
+    services: [chat, embeddings]
+    signup_url: https://aistudio.google.com/app/apikey
+    docs_url: https://ai.google.dev/gemini-api/docs/rate-limits
+    data_policy: >-
+      Free tier: prompts and responses may be used to improve Google products.
+      Avoid confidential documents.
+    # Google publishes exact free-tier quotas per project in AI Studio; these are conservative.
+    limits: {rpm: 10, rpd: 250}
+    models:
+      - {id: gemini-flash-latest, type: chat, recommended: true, capabilities: [vision, tools, json],
+         notes: Alias that always points at the newest Flash model.}
+      - {id: gemini-flash-lite-latest, type: chat, capabilities: [vision, json]}
+      - {id: gemini-embedding-001, type: embedding}
+
+  openrouter:
+    name: OpenRouter (free models)
+    kind: openai_compatible
+    env_key: OPENROUTER_API_KEY
+    base_url: https://openrouter.ai/api/v1
+    egress: cloud
+    tier: free
+    discovery: openrouter
+    signup_url: https://openrouter.ai/keys
+    docs_url: https://openrouter.ai/docs/api-reference/limits
+    data_policy: >-
+      Requests are routed to third-party hosts, and free endpoints may log prompts.
+      Check each model's provider policy.
+    # 50 requests/day until you have bought at least $10 of credit, then 1,000/day.
+    limits: {rpm: 20, rpd: 50}
+    headers:
+      X-Title: RAG Playground
+    models:
+      - {id: "google/gemma-4-31b-it:free", type: chat, recommended: true, capabilities: [vision]}
+      - {id: "nvidia/nemotron-3-ultra-550b-a55b:free", type: chat}
+      - {id: "nvidia/nemotron-3.5-lightning:free", type: chat}
+
+  github_models:
+    name: GitHub Models
+    kind: openai_compatible
+    env_key: GITHUB_TOKEN
+    base_url: https://models.github.ai/inference
+    egress: cloud
+    tier: free
+    discovery: none
+    signup_url: https://github.com/settings/tokens
+    docs_url: https://docs.github.com/en/github-models
+    data_policy: Free, rate-limited prototyping tier for GitHub accounts.
+    limits: {rpm: 10, rpd: 50}
+    models:
+      - {id: openai/gpt-4.1-mini, type: chat, recommended: true}
+
+  huggingface:
+    name: Hugging Face Inference Providers
+    kind: openai_compatible
+    env_key: HF_TOKEN
+    base_url: https://router.huggingface.co/v1
+    egress: cloud
+    tier: free_credits
+    discovery: openai_models
+    signup_url: https://huggingface.co/settings/tokens
+    docs_url: https://huggingface.co/docs/inference-providers
+    data_policy: Small monthly free credits. Requests are routed to partner inference providers.
+    models: []
+
+  voyage:
+    name: Voyage AI
+    kind: voyage
+    env_key: VOYAGE_API_KEY
+    egress: cloud
+    tier: free_tokens
+    services: [embeddings, rerank]
+    signup_url: https://dashboard.voyageai.com/
+    docs_url: https://docs.voyageai.com/docs/pricing
+    data_policy: >-
+      200M free tokens each for embeddings and reranking. Without a payment method on file,
+      the free tier may use submitted data for training.
+    models:
+      - {id: voyage-4, type: embedding, notes: Model names verified when embeddings arrive in Phase 4.}
+
+  jina:
+    name: Jina AI
+    kind: jina
+    env_key: JINA_API_KEY
+    egress: cloud
+    tier: free_tokens
+    services: [embeddings, rerank]
+    signup_url: https://jina.ai/api-dashboard/
+    docs_url: https://jina.ai/embeddings/
+    data_policy: 10M free tokens per account, shared by embeddings and reranking.
+    models:
+      - {id: jina-embeddings-v3, type: embedding}
+      - {id: jina-reranker-v2-base-multilingual, type: rerank}
+
+  cohere:
+    name: Cohere (trial)
+    kind: cohere
+    env_key: COHERE_API_KEY
+    egress: cloud
+    tier: trial
+    services: [embeddings, rerank]
+    signup_url: https://dashboard.cohere.com/api-keys
+    docs_url: https://docs.cohere.com/docs/rate-limits
+    data_policy: Trial keys are rate-limited (about 1,000 calls a month) and for non-commercial use only.
+    models:
+      - {id: embed-v4.0, type: embedding}
+      - {id: rerank-v3.5, type: rerank}
+
+  mistral:
+    name: Mistral
+    kind: openai_compatible
+    env_key: MISTRAL_API_KEY
+    base_url: https://api.mistral.ai/v1
+    egress: cloud
+    tier: varies
+    optional: true
+    discovery: openai_models
+    signup_url: https://console.mistral.ai/api-keys
+    docs_url: https://docs.mistral.ai/deployment/laplateforme/tier/
+    data_policy: >-
+      Free "Experiment" access may require opting in to data training, and API keys may
+      need billing to be activated.
+    models:
+      - {id: mistral-small-latest, type: chat, recommended: true}
+
+  cerebras:
+    name: Cerebras
+    kind: openai_compatible
+    env_key: CEREBRAS_API_KEY
+    base_url: https://api.cerebras.ai/v1
+    egress: cloud
+    tier: trial
+    optional: true
+    discovery: openai_models
+    signup_url: https://cloud.cerebras.ai/
+    docs_url: https://inference-docs.cerebras.ai/support/rate-limits
+    data_policy: No permanent free tier since mid-2026; trial credits only.
+    models: []

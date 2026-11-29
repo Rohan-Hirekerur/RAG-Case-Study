@@ -1,0 +1,82 @@
+[project]
+name = "rag-playground-backend"
+version = "0.1.0"
+description = "Backend for the interactive RAG case-study playground"
+readme = "../README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165",
+    "uvicorn[standard]>=0.55",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "sqlalchemy[asyncio]>=2.1",
+    "alembic>=1.20",
+    "aiosqlite>=0.22",
+    "structlog>=26.1",
+    "sse-starlette>=3.7",
+    "httpx>=0.29",
+    "pyyaml>=6.0",
+    "python-multipart>=0.0.20",
+    "python-frontmatter>=1.3",
+    "anyio>=4.6",
+    "numpy>=2.0",
+    "langchain-core>=1.8",
+    "langgraph>=1.2",
+    "langchain-ollama>=1.2",
+    "langchain-groq>=1.2",
+    "langchain-google-genai>=4.5",
+    "langchain-openai>=1.8",
+    "chromadb-client==1.5.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "asgi-lifespan>=2.1",
+    "ruff>=0.17",
+    "mypy>=2.4",
+    "types-PyYAML>=6.0",
+]
+
+[tool.uv]
+# The backend only ever runs in Linux containers (the host is an Intel Mac, for which
+# current torch/onnxruntime wheels no longer exist), so lock for Linux only.
+environments = ["sys_platform == 'linux'"]
+default-groups = ["dev"]
+
+# CPU-only PyTorch wheels. Packages opt in through [tool.uv.sources] when torch is added.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not integration'"
+markers = [
+    "integration: needs a running Ollama or provider API keys (run with -m integration)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "RUF", "SIM"]
+# ASYNC109: our async `timeout` parameters are per-request HTTP timeouts passed to httpx.
+ignore = ["RUF012", "ASYNC109"]
+
+[tool.ruff.lint.isort]
+# The local alembic/ folder would otherwise make ruff treat the alembic package as first-party.
+known-third-party = ["alembic"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+warn_unused_ignores = true

@@ -1,0 +1,161 @@
+<header class="page-header">
+  <div>
+    <h1>Model providers</h1>
+    <p>
+      The local and free-tier services the playground can use. To enable a provider, add its key to
+      <code>.env</code> and restart the backend (<code>docker compose up -d</code>). Keys stay on
+      the server and are never sent to the browser.
+    </p>
+  </div>
+  <button mat-stroked-button (click)="refresh()" [disabled]="store.loading()">
+    <mat-icon>refresh</mat-icon>
+    Re-check providers
+  </button>
+</header>
+
+@if (store.loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Checking providers" />
+}
+
+@if (store.error(); as error) {
+  <div class="surface-card notice notice--error" role="alert">
+    <mat-icon aria-hidden="true">error</mat-icon>
+    <span>{{ error }}</span>
+  </div>
+}
+
+@if (store.loaded()) {
+  <div class="summary">
+    <div class="summary__item">
+      <span class="summary__value">{{ store.ready().length }}</span>
+      <span class="muted">of {{ store.providers().length }} providers ready</span>
+    </div>
+    <div class="summary__item">
+      <span class="summary__value">{{ store.readyChat().length }}</span>
+      <span class="muted">can generate answers</span>
+    </div>
+    <div class="summary__item">
+      <span class="summary__value">{{ status.privacyMode() ? 'On' : 'Off' }}</span>
+      <span class="muted">privacy mode (blocks cloud providers)</span>
+    </div>
+  </div>
+}
+
+<div class="grid">
+  @for (provider of store.providers(); track provider.id) {
+    <article class="provider" [attr.data-state]="provider.state">
+      <header class="provider__header">
+        <div>
+          <h2 class="provider__name">{{ provider.name }}</h2>
+          <div class="tags">
+            <span class="tag" [attr.data-egress]="provider.egress">
+              <mat-icon inline aria-hidden="true">{{
+                provider.egress === 'local' ? 'computer' : 'cloud'
+              }}</mat-icon>
+              {{ provider.egress === 'local' ? 'Local' : 'Cloud' }}
+            </span>
+            <span class="tag">{{ tierLabel(provider) }}</span>
+            @for (service of provider.services; track service) {
+              <span class="tag">{{ service }}</span>
+            }
+            @if (provider.optional) {
+              <span class="tag">Optional</span>
+            }
+          </div>
+        </div>
+        <span class="state" [attr.data-state]="provider.state">{{ stateLabel(provider) }}</span>
+      </header>
+
+      @if (provider.state !== 'ready' && provider.message) {
+        <p class="provider__message">
+          {{ provider.message }}
+          @if (provider.state === 'not_configured' && provider.signup_url) {
+            <a [href]="provider.signup_url" target="_blank" rel="noopener noreferrer">Get a key</a>
+          }
+        </p>
+      }
+
+      <p class="provider__policy">
+        <mat-icon inline aria-hidden="true">policy</mat-icon>
+        {{ provider.data_policy }}
+      </p>
+
+      <dl class="facts">
+        <div>
+          <dt>Limits</dt>
+          <dd>{{ limitsLabel(provider) }}</dd>
+        </div>
+        <div>
+          <dt>Used today</dt>
+          <dd>
+            {{ provider.usage_today.requests | number }} requests
+            @if (usagePercent(provider); as pct) {
+              <span class="muted">({{ pct }}% of daily limit)</span>
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (provider.models.length) {
+        <div class="models" aria-label="Models">
+          @for (model of visibleModels(provider); track model.id) {
+            <span
+              class="model mono"
+              [attr.data-available]="model.available"
+              [matTooltip]="modelTooltip(model)"
+            >
+              @if (model.recommended) {
+                <mat-icon inline aria-label="Recommended">star</mat-icon>
+              }
+              {{ model.id }}
+            </span>
+          }
+          @if (hiddenModelCount(provider) > 0) {
+            <span class="muted">+{{ hiddenModelCount(provider) }} more</span>
+          }
+        </div>
+      }
+
+      @if (provider.state === 'ready' && provider.services.includes('chat')) {
+        <div class="test">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="test__model">
+            <mat-label>Model to test</mat-label>
+            <mat-select
+              [value]="selectedModel(provider)"
+              (selectionChange)="chooseModel(provider.id, $event.value)"
+            >
+              @for (model of chatModels(provider); track model.id) {
+                <mat-option [value]="model.id">{{ model.id }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-flat-button
+            (click)="test(provider)"
+            [disabled]="testState(provider.id)?.running || !selectedModel(provider)"
+          >
+            Test
+          </button>
+        </div>
+        @if (testState(provider.id); as state) {
+          @if (state.running) {
+            <p class="test__result muted" role="status">
+              Sending a tiny prompt… a local model can take a minute to load the first time.
+            </p>
+          } @else if (state.result; as result) {
+            <p class="test__result" [attr.data-ok]="result.ok" role="status">
+              @if (result.ok) {
+                <mat-icon inline aria-hidden="true">check_circle</mat-icon>
+                {{ result.model }} replied “{{ result.reply }}” in
+                {{ (result.latency_ms ?? 0) / 1000 | number: '1.1-1' }} s
+              } @else {
+                <mat-icon inline aria-hidden="true">error</mat-icon>
+                {{ result.error }}
+              }
+            </p>
+          }
+        }
+      }
+    </article>
+  }
+</div>

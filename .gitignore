@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Angular
+node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local data and secrets
+.env
+data/
+*.sqlite
+*.sqlite-*
+*.db
+
+# OS / editors
+.DS_Store
+.idea/

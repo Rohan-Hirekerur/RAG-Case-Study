@@ -1,0 +1,26 @@
+/**
+ * Friendly aliases for the generated API types (regenerate schema.d.ts with `npm run gen:api`
+ * while the backend is running).
+ */
+import type { components } from './schema';
+
+type Schemas = components['schemas'];
+
+export type AppStatus = Schemas['AppStatus'];
+export type DependencyCheck = Schemas['DependencyCheck'];
+export type ProviderStatus = Schemas['ProviderStatus'];
+export type ModelInfo = Schemas['ModelInfo'];
+export type ProviderLimits = Schemas['ProviderLimits'];
+export type ProviderTestRequest = Schemas['ProviderTestRequest'];
+export type ProviderTestResult = Schemas['ProviderTestResult'];
+export type ComponentDescription = Schemas['ComponentDescription'];
+export type ComponentMeta = Schemas['ComponentMeta'];
+export type RunCreate = Schemas['RunCreate'];
+export type RunInfo = Schemas['RunInfo'];
+export type RunKindInfo = Schemas['RunKindInfo'];
+export type RunEvent = Schemas['RunEvent'];
+export type EventType = Schemas['EventType'];
+export type ContentDoc = Schemas['ContentDoc'];
+export type ContentEntry = Schemas['ContentEntry'];
+export type WorkspaceInfo = Schemas['WorkspaceInfo'];
+export type CancelResult = Schemas['CancelResult'];

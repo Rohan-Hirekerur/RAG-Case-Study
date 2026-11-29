@@ -1,0 +1,83 @@
+<div class="monitor" [attr.data-status]="view().status">
+  <div class="monitor__summary">
+    <span class="pill" [attr.data-status]="view().status" role="status">{{ statusLabel() }}</span>
+    @if (view().runId) {
+      <span class="mono muted">{{ view().runId }}</span>
+    }
+    <span class="muted">{{ view().events.length }} events received</span>
+  </div>
+
+  @if (view().stages.length) {
+    <ol class="stages">
+      @for (stage of view().stages; track stage.stage) {
+        <li class="stage" [attr.data-status]="stage.status">
+          <mat-icon class="stage__icon" aria-hidden="true">{{ icon(stage) }}</mat-icon>
+          <span class="stage__name">{{ stageTitle(stage.stage) }}</span>
+          <mat-progress-bar
+            class="stage__bar"
+            mode="determinate"
+            [value]="percent(stage)"
+            [attr.aria-label]="stageTitle(stage.stage) + ' progress'"
+          />
+          <span class="stage__meta mono">
+            @if (stage.durationMs !== null) {
+              {{ stage.durationMs | number: '1.0-0' }} ms
+            } @else {
+              {{ stage.current }}/{{ stage.total }}
+            }
+          </span>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (view().answer) {
+    <div class="answer">
+      <p class="eyebrow">Streamed answer</p>
+      <p class="answer__text">
+        {{ view().answer }}
+        @if (running()) {
+          <span class="answer__cursor" aria-hidden="true">▍</span>
+        }
+      </p>
+    </div>
+  }
+
+  @if (view().error) {
+    <div class="error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ view().error }}</span>
+    </div>
+  }
+
+  @if (view().events.length) {
+    <mat-expansion-panel class="events">
+      <mat-expansion-panel-header>
+        <mat-panel-title>Raw event stream</mat-panel-title>
+        <mat-panel-description>Every server-sent event, in order</mat-panel-description>
+      </mat-expansion-panel-header>
+      <div class="events__scroll">
+        <table class="events__table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Type</th>
+              <th>Stage</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of view().events; track event.seq) {
+              <tr>
+                <td class="mono">{{ event.seq }}</td>
+                <td class="mono">{{ event.type }}</td>
+                <td>{{ event.stage ?? '' }}</td>
+                <td class="mono events__data">{{ event.data | json }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-expansion-panel>
+  }
+</div>

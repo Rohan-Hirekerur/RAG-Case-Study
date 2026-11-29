@@ -1,0 +1,69 @@
+@if (stage(); as s) {
+  <header class="lab-header" [attr.data-group]="s.group">
+    <span class="lab-header__badge" aria-hidden="true"
+      ><mat-icon>{{ s.icon }}</mat-icon></span
+    >
+    <div class="lab-header__text">
+      <p class="eyebrow">Stage {{ s.number }} of 12 · {{ groupLabel(s) }}</p>
+      <h1>{{ s.title }}</h1>
+      <p class="muted">{{ s.summary }}</p>
+    </div>
+  </header>
+
+  <mat-tab-group
+    class="lab-tabs"
+    mat-stretch-tabs="false"
+    mat-align-tabs="start"
+    animationDuration="0ms"
+    [(selectedIndex)]="tab"
+  >
+    <mat-tab label="Learn">
+      <div class="tab-body">
+        <app-markdown-doc [path]="'stages/' + s.slug" />
+      </div>
+    </mat-tab>
+    <mat-tab label="Playground">
+      <div class="tab-body">
+        <app-phase-placeholder
+          icon="science"
+          [phase]="s.phase"
+          [heading]="'The ' + s.title + ' playground'"
+          [items]="s.playground"
+        />
+      </div>
+    </mat-tab>
+    <mat-tab label="Compare">
+      <div class="tab-body">
+        <app-phase-placeholder
+          icon="compare"
+          heading="Side-by-side comparison"
+          [phase]="s.phase"
+          [items]="compareItems(s)"
+        />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <nav class="lab-nav" aria-label="Previous and next stage">
+    @if (previous(); as p) {
+      <a mat-stroked-button [routerLink]="['/labs', p.slug]">
+        <mat-icon>arrow_back</mat-icon>
+        {{ p.number }}. {{ p.title }}
+      </a>
+    } @else {
+      <span></span>
+    }
+    @if (next(); as n) {
+      <a mat-flat-button [routerLink]="['/labs', n.slug]">
+        {{ n.number }}. {{ n.title }}
+        <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+      </a>
+    }
+  </nav>
+} @else {
+  <section class="surface-card">
+    <h1>Unknown stage</h1>
+    <p>There is no stage called “{{ slug() }}”.</p>
+    <a mat-flat-button routerLink="/">Back to the overview</a>
+  </section>
+}

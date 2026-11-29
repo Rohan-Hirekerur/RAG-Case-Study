@@ -1,0 +1,97 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #nav
+    class="shell__nav"
+    [mode]="isHandset() ? 'over' : 'side'"
+    [opened]="!isHandset()"
+    [fixedInViewport]="isHandset()"
+  >
+    <a class="brand" routerLink="/" (click)="closeOnHandset(nav)">
+      <span class="brand__mark" aria-hidden="true"><mat-icon>hub</mat-icon></span>
+      <span>
+        <span class="brand__name">RAG Playground</span>
+        <span class="brand__tag">An interactive case study</span>
+      </span>
+    </a>
+
+    <mat-nav-list class="nav">
+      @for (link of primaryLinks; track link.path) {
+        <a
+          mat-list-item
+          [routerLink]="link.path"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: !!link.exact }"
+          [activated]="rla.isActive"
+          (click)="closeOnHandset(nav)"
+        >
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+
+      <div mat-subheader>Stage labs</div>
+      @for (stage of stages; track stage.slug) {
+        <a
+          mat-list-item
+          class="nav__stage"
+          [attr.data-group]="stage.group"
+          [routerLink]="['/labs', stage.slug]"
+          routerLinkActive
+          #stageRla="routerLinkActive"
+          [activated]="stageRla.isActive"
+          (click)="closeOnHandset(nav)"
+        >
+          <span matListItemIcon class="nav__num">{{ stage.number }}</span>
+          <span matListItemTitle>{{ stage.title }}</span>
+        </a>
+      }
+
+      <div mat-subheader>Analyse</div>
+      @for (link of analysisLinks; track link.path) {
+        <a
+          mat-list-item
+          [routerLink]="link.path"
+          routerLinkActive
+          #arla="routerLinkActive"
+          [activated]="arla.isActive"
+          (click)="closeOnHandset(nav)"
+        >
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+
+      <div mat-subheader>Settings</div>
+      @for (link of settingsLinks; track link.path) {
+        <a
+          mat-list-item
+          [routerLink]="link.path"
+          routerLinkActive
+          #srla="routerLinkActive"
+          [activated]="srla.isActive"
+          (click)="closeOnHandset(nav)"
+        >
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content #content class="shell__content">
+    <mat-toolbar class="topbar">
+      @if (isHandset()) {
+        <button mat-icon-button (click)="nav.toggle()" aria-label="Open navigation">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <app-pipeline-strip class="topbar__strip" />
+      <app-status-indicator class="topbar__status" />
+    </mat-toolbar>
+
+    <main class="page">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

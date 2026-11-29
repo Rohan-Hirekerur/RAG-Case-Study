@@ -1,0 +1,129 @@
+<div class="schema-form">
+  @for (field of fields(); track field.key) {
+    <div class="field" [class.field--wide]="field.kind === 'textarea'">
+      @switch (field.kind) {
+        @case ('slider') {
+          <div class="field__header">
+            <label class="field__label" [for]="id(field)">{{ field.label }}</label>
+            <span class="field__value mono">{{ display(field) }}</span>
+          </div>
+          <div class="field__row">
+            <mat-slider
+              class="field__slider"
+              [min]="field.min ?? 0"
+              [max]="field.max ?? 100"
+              [step]="field.step ?? 1"
+              [disabled]="disabled() || isNull(field)"
+            >
+              <input
+                matSliderThumb
+                [id]="id(field)"
+                [value]="numberValue(field)"
+                (valueChange)="set(field, $event)"
+              />
+            </mat-slider>
+            @if (field.nullable) {
+              <mat-checkbox
+                [checked]="isNull(field)"
+                [disabled]="disabled()"
+                (change)="setNull(field, $event.checked)"
+                >Off</mat-checkbox
+              >
+            }
+          </div>
+        }
+        @case ('number') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ field.label }}</mat-label>
+            <input
+              matInput
+              type="number"
+              [id]="id(field)"
+              [attr.min]="field.min ?? null"
+              [attr.max]="field.max ?? null"
+              [attr.step]="field.step ?? null"
+              [value]="isNull(field) ? '' : numberValue(field)"
+              [disabled]="disabled()"
+              (change)="setNumber(field, $any($event.target).value)"
+            />
+          </mat-form-field>
+        }
+        @case ('toggle') {
+          <mat-slide-toggle
+            [id]="id(field)"
+            [checked]="!!current(field)"
+            [disabled]="disabled()"
+            (change)="set(field, $event.checked)"
+            >{{ field.label }}</mat-slide-toggle
+          >
+        }
+        @case ('select') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ field.label }}</mat-label>
+            <mat-select
+              [id]="id(field)"
+              [value]="current(field)"
+              [disabled]="disabled()"
+              (selectionChange)="set(field, $event.value)"
+            >
+              @for (option of field.options; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @case ('multiselect') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ field.label }}</mat-label>
+            <mat-select
+              multiple
+              [id]="id(field)"
+              [value]="current(field) ?? []"
+              [disabled]="disabled()"
+              (selectionChange)="set(field, $event.value)"
+            >
+              @for (option of field.options; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @case ('text') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ field.label }}</mat-label>
+            <input
+              matInput
+              [id]="id(field)"
+              [value]="current(field) ?? ''"
+              [disabled]="disabled()"
+              (change)="set(field, $any($event.target).value)"
+            />
+          </mat-form-field>
+        }
+        @case ('textarea') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ field.label }}</mat-label>
+            <textarea
+              matInput
+              rows="4"
+              [id]="id(field)"
+              [value]="current(field) ?? ''"
+              [disabled]="disabled()"
+              (change)="set(field, $any($event.target).value)"
+            ></textarea>
+          </mat-form-field>
+        }
+        @default {
+          <p class="field__unsupported">
+            <strong>{{ field.label }}</strong>: this setting can't be edited here yet.
+          </p>
+        }
+      }
+      @if (field.description) {
+        <p class="field__hint">{{ field.description }}</p>
+      }
+    </div>
+  } @empty {
+    <p class="muted">This component has no settings.</p>
+  }
+</div>

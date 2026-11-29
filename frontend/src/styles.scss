@@ -1,0 +1,148 @@
+@use '@angular/material' as mat;
+
+// Material 3 theme. `color-scheme: light dark` makes every system token follow the OS setting.
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$violet-palette,
+      ),
+      typography: (
+        plain-family: 'Roboto',
+        brand-family: 'Roboto',
+      ),
+      density: 0,
+    )
+  );
+}
+
+// App tokens on top of the Material system tokens (--mat-sys-*).
+:root {
+  --app-ingestion: light-dark(#00696b, #4fd8d4);
+  --app-query: light-dark(#3355c4, #9fb4ff);
+  --app-evaluation: light-dark(#7b3fb0, #d6a8ff);
+  --app-ok: light-dark(#1b7f3b, #6fdc8c);
+  --app-warn: light-dark(#a35a00, #ffb95c);
+  --app-error: var(--mat-sys-error);
+  --app-radius: 12px;
+  --app-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --app-page-max: 1180px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+code,
+pre {
+  font-family: var(--app-mono);
+}
+
+// Shared page scaffolding used by feature pages.
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+
+  p {
+    margin: 4px 0 0;
+    max-width: 70ch;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.eyebrow {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.surface-card {
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  padding: 20px;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mono {
+  font-family: var(--app-mono);
+  font-size: 0.92em;
+}
+
+// Rendered Markdown (Learn tabs and the overview page).
+.prose {
+  max-width: 78ch;
+  line-height: 1.6;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h1 {
+    font: var(--mat-sys-headline-small);
+    margin: 0 0 16px;
+  }
+
+  h2 {
+    font: var(--mat-sys-title-large);
+    margin: 32px 0 8px;
+  }
+
+  h3 {
+    font: var(--mat-sys-title-medium);
+    margin: 24px 0 8px;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font: var(--mat-sys-body-small);
+  }
+
+  th,
+  td {
+    border: 1px solid var(--mat-sys-outline-variant);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--mat-sys-surface-container);
+  }
+
+  code {
+    background: var(--mat-sys-surface-container-high);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+}
