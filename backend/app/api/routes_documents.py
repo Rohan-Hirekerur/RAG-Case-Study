@@ -56,7 +56,7 @@ async def list_documents(
 )
 async def upload_document(
     services: ServicesDep,
-    file: Annotated[UploadFile, File(description="A PDF file")],
+    file: Annotated[UploadFile, File(description="A PDF, Word, PowerPoint, Excel or HTML file")],
     workspace_id: Annotated[str, Form()] = DEFAULT_WORKSPACE_ID,
 ) -> DocumentInfo:
     limit = services.settings.max_upload_mb * 1024 * 1024
@@ -86,12 +86,15 @@ async def get_document(document_id: str, services: ServicesDep) -> DocumentInfo:
 async def document_file(document_id: str, services: ServicesDep) -> FileResponse:
     document = await services.documents.get(document_id)
     path = await services.documents.file_path(document_id)
+    is_pdf = document.content_type == "application/pdf"
+    # Only PDFs open inline; anything else (notably HTML) downloads, so it can't run as a page.
     return FileResponse(
         path,
-        media_type="application/pdf",
+        media_type=document.content_type if is_pdf else "application/octet-stream",
         filename=document.filename,
-        content_disposition_type="inline",
-        headers={"X-Content-Type-Options": "nosniff"},
+        content_disposition_type="inline" if is_pdf else "attachment",
+        headers={"X-Content-Type-Options": "nosniff"}
+        | ({} if is_pdf else {"Content-Security-Policy": "sandbox"}),
     )
 
 

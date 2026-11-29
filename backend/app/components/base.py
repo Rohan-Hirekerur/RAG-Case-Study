@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -22,9 +22,54 @@ InputType = Literal["query", "document"]
 TokenCallback = Callable[[str], Awaitable[None]]
 
 
+ProgressCallback = Callable[[int, int, str], Awaitable[None]]
+
+
+class ParseContext(BaseModel):
+    """What a parser may use beyond the file: the LLM gateway and a progress reporter."""
+
+    model_config = {"arbitrary_types_allowed": True}
+
+    gateway: Any = None
+    progress: Any = None  # ProgressCallback
+
+    async def report(self, current: int, total: int, message: str) -> None:
+        if self.progress is not None:
+            await self.progress(current, total, message)
+
+
 class Parser(Component):
+    #: File types this parser reads (lower-case extensions without the dot).
+    formats: ClassVar[frozenset[str]] = frozenset({"pdf"})
+
     @abstractmethod
-    def parse(self, data: bytes, filename: str) -> ParsedDocument: ...
+    def parse(self, data: bytes, filename: str) -> ParsedDocument:
+        """Parse in a worker thread (CPU-bound). Network-bound parsers override ``aparse``."""
+
+    async def aparse(
+        self, data: bytes, filename: str, context: ParseContext | None = None
+    ) -> ParsedDocument:
+        """What pipelines call. The default runs ``parse`` in a worker thread."""
+        import anyio
+
+        return await anyio.to_thread.run_sync(self.parse, data, filename, limiter=_cpu_limiter())
+
+
+class Transform(Component):
+    """Post-processing between parsing and chunking: rewrite, drop or enrich elements."""
+
+    @abstractmethod
+    def transform(self, document: ParsedDocument, data: bytes) -> ParsedDocument:
+        """CPU-bound transforms implement this; ``data`` is the original file."""
+
+    async def atransform(
+        self, document: ParsedDocument, data: bytes, context: ParseContext | None = None
+    ) -> ParsedDocument:
+        import anyio
+
+        return await anyio.to_thread.run_sync(
+            self.transform, document, data, limiter=_cpu_limiter()
+        )
 
 
 class Chunker(Component):

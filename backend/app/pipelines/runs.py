@@ -116,6 +116,7 @@ def ingest_handler(deps: PipelineDeps) -> Any:
             "pages": len(final["parsed"].pages) if final.get("parsed") else None,
             "keys": {
                 "parse": keys.parse,
+                "parsed": keys.parsed,
                 "chunk": keys.chunk,
                 "embed": keys.embed,
                 "index": keys.index,
@@ -138,7 +139,7 @@ def query_handler(deps: PipelineDeps) -> Any:
         question = ctx.params["question"]
         gold = find_gold_item(deps, document.sample_id, ctx.params.get("gold_item_id"), question)
         # Parsed text and chunks are only needed to trace evidence for golden questions.
-        parsed = await load_parsed(deps, keys.parse) if gold else None
+        parsed = await load_parsed(deps, keys.parsed) if gold else None
         chunks = await load_chunks(deps, keys.chunk) if gold else None
         final = await run_graph(
             build_query_graph(deps),

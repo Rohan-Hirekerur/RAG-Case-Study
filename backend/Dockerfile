@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     HF_HOME=/root/.cache/huggingface
 
-# libgl1/libglib2.0-0: needed later by OpenCV-based parsers and OCR (Docling, RapidOCR).
+# libgl1/libglib2.0-0: needed by OpenCV-based parsers and OCR (Docling, RapidOCR).
 # curl: container health check.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 curl \
@@ -23,6 +23,10 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project
+
+# RapidOCR keeps its ~15 MB of ONNX models inside the package; fetch them at build time so a new
+# container doesn't download them again. (Docling's models go to the hf-cache volume instead.)
+RUN python -c "from rapidocr import RapidOCR; RapidOCR()" >/dev/null
 
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \

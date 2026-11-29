@@ -12,6 +12,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.core.tables import TableData
+
 
 class ElementType(StrEnum):
     TITLE = "title"
@@ -51,6 +53,9 @@ class Element(BaseModel):
     bbox: BBox | None = None
     section_path: list[str] = Field(default_factory=list)
     source: ElementSource = ElementSource.TEXT_LAYER
+    level: int | None = Field(None, description="Heading level (1 = top) for titles and headers")
+    table: TableData | None = Field(None, description="The recovered grid, for table elements")
+    confidence: float | None = Field(None, description="OCR or model confidence, 0 to 1")
 
 
 class Page(BaseModel):

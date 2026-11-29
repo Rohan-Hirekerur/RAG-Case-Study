@@ -27,6 +27,11 @@ log = structlog.get_logger(__name__)
 
 # "auto" prefers fast free cloud tiers, then falls back to the local model.
 AUTO_PREFERENCE = ["groq", "gemini", "cerebras", "openrouter", "github_models", "mistral", "ollama"]
+# Vision tasks prefer providers whose free tier includes image input.
+VISION_PREFERENCE = ["gemini", "openrouter", "ollama"]
+
+#: A chat message. ``content`` is text, or a list of LangChain content blocks (text and images).
+Message = dict[str, Any]
 
 
 class GenerationError(RuntimeError):
@@ -126,10 +131,37 @@ class LLMGateway:
             egress=provider.egress,
         )
 
+    def resolve_vision(self, provider_id: str = "auto", model: str = "") -> ResolvedModel:
+        """Like ``resolve``, but only providers and models that accept images."""
+
+        def vision_model(provider: ProviderConfig) -> str | None:
+            return next(
+                (m.id for m in provider.models if m.type == "chat" and "vision" in m.capabilities),
+                None,
+            )
+
+        if provider_id in ("", "auto"):
+            ordered = [p for p in VISION_PREFERENCE if p in self.catalog.providers]
+            ordered += [p for p in self.catalog.providers if p not in ordered]
+            for candidate in ordered:
+                config = self.catalog.providers[candidate]
+                if self._usable(config) is None and vision_model(config):
+                    provider_id = candidate
+                    break
+            else:
+                raise GenerationError(
+                    "No vision model is available. Add a Gemini key or start Ollama with gemma4."
+                )
+        provider = self.catalog.get(provider_id)
+        chosen = model.strip() or vision_model(provider) or ""
+        if not chosen:
+            raise GenerationError(f"{provider.name} has no curated vision model; choose one")
+        return self.resolve(provider_id, chosen)
+
     async def stream(
         self,
         resolved: ResolvedModel,
-        messages: list[dict[str, str]],
+        messages: list[Message],
         *,
         temperature: float = 0.0,
         max_tokens: int | None = None,

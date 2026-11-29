@@ -46,6 +46,12 @@ class IngestKeys:
     chunk: str
     embed: str
     index: str
+    transforms: tuple[str, ...] = ()
+
+    @property
+    def parsed(self) -> str:
+        """Key of the document the chunker sees: after the last transform, if any."""
+        return self.transforms[-1] if self.transforms else self.parse
 
     @property
     def collection(self) -> str:
@@ -61,11 +67,12 @@ def ingest_keys(deps: PipelineDeps, sha256: str, config: IngestConfig) -> Ingest
         upstream_key=sha256,
         version=deps.version(config.parser),
     )
+    transforms = transform_keys(deps, parse, config.transforms)
     chunk = make(
         kind="chunks",
         component_id=config.chunker.id,
         params=config.chunker.params,
-        upstream_key=parse,
+        upstream_key=transforms[-1] if transforms else parse,
         version=deps.version(config.chunker),
     )
     embed = make(
@@ -82,7 +89,33 @@ def ingest_keys(deps: PipelineDeps, sha256: str, config: IngestConfig) -> Ingest
         upstream_key=embed,
         version=deps.version(config.store),
     )
-    return IngestKeys(parse=parse, chunk=chunk, embed=embed, index=index)
+    return IngestKeys(parse=parse, chunk=chunk, embed=embed, index=index, transforms=transforms)
+
+
+def parse_keys(deps: PipelineDeps, sha256: str, parser: Slot, transforms: list[Slot]) -> list[str]:
+    """Keys of the parsed document and of each transform's output, in order."""
+    parse = deps.artifacts.make_key(
+        kind="parsed",
+        component_id=parser.id,
+        params=parser.params,
+        upstream_key=sha256,
+        version=deps.version(parser),
+    )
+    return [parse, *transform_keys(deps, parse, transforms)]
+
+
+def transform_keys(deps: PipelineDeps, upstream: str, transforms: list[Slot]) -> tuple[str, ...]:
+    keys: list[str] = []
+    for slot in transforms:
+        upstream = deps.artifacts.make_key(
+            kind="parsed",
+            component_id=slot.id,
+            params=slot.params,
+            upstream_key=upstream,
+            version=deps.version(slot),
+        )
+        keys.append(upstream)
+    return tuple(keys)
 
 
 def query_embedder_and_store(

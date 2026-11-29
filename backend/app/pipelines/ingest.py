@@ -10,12 +10,13 @@ import numpy as np
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.components.base import Chunker, Embedder, Parser, VectorStore
+from app.components.base import Chunker, Embedder, VectorStore
 from app.core.config import IngestConfig
 from app.core.documents import Chunk, ParsedDocument
 from app.core.events import EventType
 from app.pipelines.bridge import emit, emit_metric, stage
 from app.pipelines.deps import IngestKeys, PipelineDeps
+from app.pipelines.parsing import parse_document
 from app.pipelines.summaries import chunk_summary, embed_summary, parse_summary
 
 EMBED_BATCH = 32
@@ -49,26 +50,20 @@ def build_ingest_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, 
     async def parse(state: IngestState) -> dict[str, Any]:
         cfg, keys = _config(state), state["keys"]
         async with stage("load-parse", component=cfg.parser.id) as timer:
-            if await deps.artifacts.exists(keys.parse):
-                parsed = await load_parsed(deps, keys.parse)
-                timer.cached = True
-            else:
-                parser = deps.create(cfg.parser, Parser)
-                data = await deps.documents.read_bytes(state["document_id"])
-                parsed = await anyio.to_thread.run_sync(parser.parse, data, state["filename"])
-                await deps.artifacts.put_json(
-                    key=keys.parse,
-                    kind="parsed",
-                    payload=parsed,
-                    component_id=cfg.parser.id,
-                    upstream_key=state["sha256"],
-                    params=cfg.parser.params,
-                    meta={"pages": len(parsed.pages), "chars": len(parsed.canonical_text)},
-                )
+            outcome = await parse_document(
+                deps,
+                document_id=state["document_id"],
+                filename=state["filename"],
+                sha256=state["sha256"],
+                parser_slot=cfg.parser,
+                transforms=cfg.transforms,
+            )
+            parsed = outcome.document
+            timer.cached = outcome.cached
             emit(
                 EventType.STAGE_ARTIFACT,
                 "load-parse",
-                parse_summary(parsed, keys.parse, timer.cached),
+                parse_summary(parsed, keys.parsed, timer.cached),
             )
             emit_metric("load-parse", "pages", len(parsed.pages))
             emit_metric("load-parse", "characters", len(parsed.canonical_text))
@@ -88,7 +83,7 @@ def build_ingest_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, 
                     kind="chunks",
                     payload=chunks,
                     component_id=cfg.chunker.id,
-                    upstream_key=keys.parse,
+                    upstream_key=keys.parsed,
                     params=cfg.chunker.params,
                     meta={"count": len(chunks)},
                 )

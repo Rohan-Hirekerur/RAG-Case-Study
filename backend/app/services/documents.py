@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import unicodedata
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from app.storage.models import Document
 from app.storage.types import utcnow
 
 PDF_MAGIC = b"%PDF-"
+ZIP_MAGIC = b"PK\x03\x04"
 
 
 class DocumentNotFoundError(KeyError):
@@ -81,10 +83,34 @@ def safe_filename(name: str) -> str:
     return (base or "document.pdf")[:200]
 
 
+CONTENT_TYPES: dict[str, str] = {
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "html": "text/html",
+}
+_OFFICE_PARTS = {
+    "docx": "word/document.xml",
+    "pptx": "ppt/presentation.xml",
+    "xlsx": "xl/workbook.xml",
+}
+MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
+
+
+def format_of(content_type: str) -> str:
+    """'pdf', 'docx', … for a stored content type."""
+    return next((fmt for fmt, ct in CONTENT_TYPES.items() if ct == content_type), "pdf")
+
+
+class UploadCheck(BaseModel):
+    format: str
+    content_type: str
+    pages: int
+
+
 def inspect_pdf(data: bytes, max_pages: int) -> int:
     """Return the page count, or raise InvalidUploadError for anything we refuse to process."""
-    if not data.startswith(PDF_MAGIC):
-        raise InvalidUploadError("Only PDF files are supported in this phase (bad file signature)")
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
 
@@ -102,13 +128,63 @@ def inspect_pdf(data: bytes, max_pages: int) -> int:
     return pages
 
 
+def _inspect_office(data: bytes) -> tuple[str, int]:
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise InvalidUploadError("The file is not a valid Office document") from exc
+    with archive:
+        infos = archive.infolist()
+        names = {info.filename for info in infos}
+        if sum(info.file_size for info in infos) > MAX_UNZIPPED_BYTES:
+            raise InvalidUploadError("The document expands to more than 200 MB when unzipped")
+        if any(name.lower().endswith("vbaproject.bin") for name in names):
+            raise InvalidUploadError("Documents with macros are not accepted")
+        for fmt, part in _OFFICE_PARTS.items():
+            if part in names:
+                slides = sum(bool(_SLIDE_PART.fullmatch(n)) for n in names)
+                return fmt, max(slides, 1) if fmt == "pptx" else 1
+    raise InvalidUploadError("Only Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) zips")
+
+
+_SLIDE_PART = re.compile(r"ppt/slides/slide\d+\.xml")
+
+
+def _looks_like_html(data: bytes, filename: str) -> bool:
+    if not filename.lower().endswith((".html", ".htm")):
+        return False
+    try:
+        head = data[:4096].decode("utf-8").lower()
+    except UnicodeDecodeError:
+        return False
+    return any(tag in head for tag in ("<!doctype html", "<html", "<body", "<head"))
+
+
+def inspect_upload(data: bytes, filename: str, max_pages: int) -> UploadCheck:
+    """Identify the format by content (not by name alone) and refuse anything unsafe."""
+    if data.startswith(PDF_MAGIC):
+        fmt, pages = "pdf", inspect_pdf(data, max_pages)
+    elif data.startswith(ZIP_MAGIC):
+        fmt, pages = _inspect_office(data)
+    elif _looks_like_html(data, filename):
+        fmt, pages = "html", 1
+    else:
+        raise InvalidUploadError(
+            "Unsupported file. Upload a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) "
+            "or HTML file."
+        )
+    if pages > max_pages:
+        raise InvalidUploadError(f"The document has {pages} pages; the limit is {max_pages}")
+    return UploadCheck(format=fmt, content_type=CONTENT_TYPES[fmt], pages=pages)
+
+
 class DocumentService:
     def __init__(self, db: Database, settings: Settings) -> None:
         self.db = db
         self.settings = settings
 
-    def _path(self, sha256: str) -> Path:
-        return self.settings.uploads_dir / sha256[:2] / f"{sha256}.pdf"
+    def _path(self, sha256: str, fmt: str = "pdf") -> Path:
+        return self.settings.uploads_dir / sha256[:2] / f"{sha256}.{fmt}"
 
     async def add(
         self,
@@ -123,7 +199,9 @@ class DocumentService:
             raise InvalidUploadError("The file is empty")
         if len(data) > limit:
             raise InvalidUploadError(f"The file is larger than {self.settings.max_upload_mb} MB")
-        pages = await anyio.to_thread.run_sync(inspect_pdf, data, self.settings.max_upload_pages)
+        check = await anyio.to_thread.run_sync(
+            inspect_upload, data, filename, self.settings.max_upload_pages
+        )
         digest = sha256_bytes(data)
 
         async with self.db.session() as session:
@@ -135,7 +213,7 @@ class DocumentService:
             if existing is not None:
                 return _info(existing)
 
-        path = self._path(digest)
+        path = self._path(digest, check.format)
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)
             await anyio.to_thread.run_sync(path.write_bytes, data)
@@ -143,10 +221,10 @@ class DocumentService:
             id=new_id("doc"),
             workspace_id=workspace_id,
             filename=safe_filename(filename),
-            content_type="application/pdf",
+            content_type=check.content_type,
             sha256=digest,
             size_bytes=len(data),
-            page_count=pages,
+            page_count=check.pages,
             storage_path=str(path.relative_to(self.settings.uploads_dir)),
             meta=dict(meta or {}),
             created_at=utcnow(),

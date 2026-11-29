@@ -27,6 +27,9 @@ class IngestConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     parser: Slot = Slot(id="parser.pypdf")
+    transforms: list[Slot] = Field(
+        default_factory=list, description="Applied in order after parsing, before chunking"
+    )
     chunker: Slot = Slot(id="chunker.recursive")
     embedder: Slot = Slot(id="embedder.fastembed")
     store: Slot = Slot(id="vector_store.chroma")
@@ -75,7 +78,11 @@ class InvalidConfigError(ValueError):
 
 def _slots(config: PipelineConfig) -> dict[str, tuple[BaseModel, str]]:
     return {
-        **{name: (config.ingest, name) for name in IngestConfig.model_fields},
+        **{
+            name: (config.ingest, name)
+            for name in IngestConfig.model_fields
+            if name != "transforms"
+        },
         **{name: (config.query, name) for name in QueryConfig.model_fields if name != "rag_type"},
     }
 
@@ -105,7 +112,15 @@ def normalize_config(config: PipelineConfig, registry: ComponentRegistry) -> Pip
             )
         params = cls.parse_params(slot.params).model_dump(mode="json")
         setattr(holder, field, Slot(id=slot.id, params=params))
+    result.ingest.transforms = [normalize_transform(t, registry) for t in result.ingest.transforms]
     return result
+
+
+def normalize_transform(slot: Slot, registry: ComponentRegistry) -> Slot:
+    cls = registry.get(slot.id)
+    if cls.meta.stage is not Stage.TRANSFORM:
+        raise InvalidConfigError(f"'{slot.id}' is not a transform")
+    return Slot(id=slot.id, params=cls.parse_params(slot.params).model_dump(mode="json"))
 
 
 def list_recipes(recipes_dir: Path) -> list[PipelineConfig]:

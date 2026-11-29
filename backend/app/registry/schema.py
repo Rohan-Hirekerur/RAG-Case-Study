@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.registry.base import Availability, Component, ComponentMeta
 from app.settings import Settings
@@ -36,6 +36,9 @@ class ComponentDescription(BaseModel):
     defaults: dict[str, Any]
     availability: Availability
     has_doc: bool
+    formats: list[str] = Field(
+        default_factory=list, description="File types a parser reads (empty for other stages)"
+    )
 
 
 def describe_component(cls: type[Component], settings: Settings) -> ComponentDescription:
@@ -46,4 +49,5 @@ def describe_component(cls: type[Component], settings: Settings) -> ComponentDes
         defaults=cls.Params().model_dump(mode="json"),
         availability=cls.availability(settings),
         has_doc=doc_path.is_file(),
+        formats=sorted(getattr(cls, "formats", ())),
     )
