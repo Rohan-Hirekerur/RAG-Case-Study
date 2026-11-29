@@ -249,7 +249,9 @@ class FakeGateway:
 
 async def test_proposition_chunker_rewrites_only_capped_passages(settings: Settings) -> None:
     doc = report()
-    gateway = FakeGateway('["Acme revenue was $1,284.6 million.", "Acme margin was 14.2%."]')
+    gateway = FakeGateway(
+        '["Section: Highlights", "Acme revenue was $1,284.6 million.", "Acme margin was 14.2%."]'
+    )
     props = chunker(PropositionChunker, settings, max_passages=1, passage_tokens=64)
     chunks = await props.achunk(doc, ParseContext(gateway=gateway))
     assert len(gateway.calls) == 1

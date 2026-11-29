@@ -47,17 +47,26 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] Demo: pypdf flattens the table and few facts survive (5/8); pdfplumber and Docling keep it (7/8). The VLM reads the chart (8/8), OCR recovers the scanned page (7/7), and the hidden HR injection is flagged
 - [x] Tests: 119 backend, 3 integration, 35 frontend unit, 10 Playwright end-to-end
 
-### Phase 3: Chunking and enrichment lab (next)
+### Phase 3: Chunking and enrichment lab (done)
 
-- [x] All the chunkers from the catalogue. The semantic chunker is our own code so the distance curve can be shown
-- [x] Enrichers: breadcrumb, LLM contextual summary, hypothetical questions
+- [x] All the chunkers from the catalogue: fixed (characters or tokens), sentence groups, structure-aware (hierarchical / hybrid), semantic (own code, with its distance curve), sentence window, parent–child, LLM propositions
+- [x] Enrichers: breadcrumb, LLM contextual summary, hypothetical questions, as an ordered and cached list in ingest (`recipes/structured.yaml` uses one)
 - [x] Diagnostics: tokens per embedder tokenizer, silent-truncation warnings, split tables, orphan headings, evidence-containment
-- [x] UI: chunk overlays, histogram against the token-limit line, distance curve with threshold, `text` vs `embed_text` inspector, A/B compare
-- [ ] Demo: fixed-size chunking cuts the table mid-row and gets flagged; structure-aware chunking keeps it whole, and containment rises
+- [x] UI: chunk overlays on text and page, histogram against the token-limit line, distance curve with threshold, `text` vs `embed_text` inspector, A/B compare
+- [x] Demo: fixed 200-character windows cut the finance table mid-row (flagged, containment 5/8); structure-aware keeps it whole (7/8), with the multi-hop evidence in one chunk
+- [x] Tests: 149 backend, 4 integration, 41 frontend unit, 13 Playwright end-to-end
+
+### Phase 4: Embedding and vector store labs (next)
+
+- [ ] All embedders and the embedding cache, the prefix toggle, Matryoshka truncation, sparse indexes
+- [ ] Chroma HNSW parameters, the exact baseline, metadata filters
+- [ ] Index Lab: FAISS on a public BEIR subset downloaded on demand
+- [ ] Retrieval metrics per embedder, top-k agreement between models, score distributions (why fixed thresholds don't transfer between models)
+- [ ] UI: projection map with a query probe, heatmap, model cards with a "storage/cost at 10M chunks" calculator, Index Lab curves, artifact lineage graph
+- [ ] Demo: switching MiniLM → bge-small → Gemini changes Hit@5; a multilingual query works only with the multilingual models
 
 ### Later phases
 
-- [ ] 4: Embedding and vector store labs
 - [ ] 5: Query transformation and retrieval labs
 - [ ] 6: Reranking and context-building labs
 - [ ] 7: Generation (choice of LLM) and citation labs

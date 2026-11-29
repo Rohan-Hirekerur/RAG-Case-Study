@@ -46,6 +46,7 @@ class PropositionChunker(Chunker):
     meta = ComponentMeta(
         id="chunker.proposition",
         stage=Stage.CHUNKER,
+        version="2",
         name="LLM propositions",
         summary=(
             "Asks an LLM to rewrite each passage as a list of standalone atomic facts, and "
@@ -108,7 +109,10 @@ class PropositionChunker(Chunker):
                 context, params.provider, params.model, SYSTEM_PROMPT, user, max_tokens=1024
             )
             calls.append({"passage": n, **record})
-            propositions = parse_list(answer) or [passage.text]
+            # Small models sometimes echo the "Section:" line of the prompt as a proposition.
+            propositions = [
+                p for p in parse_list(answer) if not p.lower().startswith("section:")
+            ] or [passage.text]
             for proposition in propositions:
                 chunks.append(
                     make_chunk(

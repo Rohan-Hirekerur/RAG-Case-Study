@@ -13,13 +13,14 @@ test('overview shows the 12-stage RAG map', async ({ page }) => {
 });
 
 test('a stage lab renders its Learn content and navigates to the next stage', async ({ page }) => {
-  await page.goto('/labs/chunk');
-  await expect(page.getByRole('heading', { level: 1, name: 'Chunk' })).toBeVisible();
-  await expect(page.locator('.prose')).toContainText('Structure-aware');
+  // The first stage whose labs haven't been built yet (update as phases land).
+  await page.goto('/labs/embed');
+  await expect(page.getByRole('heading', { level: 1, name: 'Embed' })).toBeVisible();
+  await expect(page.locator('.prose')).toContainText('Domain vocabulary');
   await page.getByRole('tab', { name: 'Playground' }).click();
-  await expect(page.getByText('Arrives in Phase 3')).toBeVisible();
-  await page.getByRole('link', { name: '3. Embed' }).last().click();
-  await expect(page).toHaveURL(/\/labs\/embed$/);
+  await expect(page.getByText('Arrives in Phase 4')).toBeVisible();
+  await page.getByRole('link', { name: '4. Index' }).last().click();
+  await expect(page).toHaveURL(/\/labs\/index$/);
 });
 
 test('providers page discovers the local Ollama models', async ({ page }) => {

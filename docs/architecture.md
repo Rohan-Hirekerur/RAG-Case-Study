@@ -236,6 +236,11 @@ Each phase ends with a demo you can run, and includes drafting the Learn content
   - Diagnostics: tokens per embedder tokenizer, silent-truncation warnings, split tables, orphan headings, **evidence-containment**.
   - UI: chunk overlays, histogram against the token-limit line, distance curve with threshold, `text` vs `embed_text` inspector, A/B compare.
 - **Demo:** fixed-size chunking cuts the table mid-row and gets flagged; structure-aware chunking keeps it whole, and containment rises.
+- **As built** (see [ADR 0006](adr/0006-chunkers-enrichers-and-chunk-diagnostics.md)):
+  - Chunkers: fixed (characters or tokens), recursive, sentence groups, structure-aware (hierarchical / hybrid over typed elements, Docling-style), semantic (own code with the distance-curve trace), sentence window, parent–child, LLM propositions. Enrichers: breadcrumb, contextual summary, hypothetical questions, as an ordered, cached list after the chunker (`IngestConfig.enrichers`).
+  - A chunk's span is what is embedded; `text` may be a wider window (`meta["window"]`). Enrichers change `embed_text` only, unless asked otherwise.
+  - Finance sample with pdfplumber: fixed 200-character windows contain 5/8 gold quotes and cut the table mid-row; structure-aware hybrid contains 7/8, keeps table, caption and footnote together, and is the only chunker with no cut tables or orphan headings across the three samples. The same chunks measured with MiniLM's 256-token limit lose 319 characters of the table.
+  - `recipes/structured.yaml` is the first alternative recipe: pdfplumber, structure-aware hybrid, breadcrumb.
 
 **Phase 4 — Labs 3–4: Embedding and vector store**
 - **Build:**

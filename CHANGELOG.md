@@ -2,6 +2,36 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Phase 3: Chunking and enrichment lab — 2026-11-29
+
+### Added
+
+- **Chunkers** (each with a Learn card):
+  - `chunker.fixed`: windows of N characters, or N tokens of a chosen embedder's tokenizer, with overlap.
+  - `chunker.sentence`: whole sentences packed up to a size, with sentence overlap. Uses a rule-based splitter that knows abbreviations and decimals.
+  - `chunker.structure`: hierarchical (one element per chunk, headings attached) or hybrid (also splits prose at sentences and tables between rows with the header repeated, and merges small neighbours in a section), sized in the embedder's tokens. Follows Docling's chunkers but works after any parser.
+  - `chunker.semantic`: our own implementation. It embeds sentences with neighbours and cuts where cosine distance passes a percentile, standard-deviation, IQR or gradient threshold, with size bounds. It returns the distance curve.
+  - `chunker.sentence_window` and `chunker.parent_child`: small-to-big. The small unit is embedded; the LLM gets the window or the parent.
+  - `chunker.proposition`: an LLM rewrites passages as atomic facts (Dense X Retrieval), capped by `max_passages`.
+- **Enrichers**: `enricher.breadcrumb` (title and heading path), `enricher.contextual` (Anthropic's Contextual Retrieval prompt) and `enricher.questions` (hypothetical questions, appended or replacing). Both LLM enrichers have `max_chunks` and `only_chunks` caps. They are an ordered list in `IngestConfig.enrichers`, each step cached under a chained key (`pipelines/chunking.py`). `recipes/structured.yaml` is the first alternative recipe.
+- **Tokenizer catalogue** (`core/tokenizers.py`): the real tokenizers for bge-small, MiniLM, multilingual-e5, nomic and cl100k, with token limits and the character offset where each model stops reading. Gemini is approximated.
+- **Chunk diagnostics** (`eval/chunk_metrics.py`): evidence containment (parse losses counted separately, multi-quote co-location), truncation with the lost text, split tables (mid-row or headless pieces), orphan headings, coverage, overlap and readable flags.
+- **Chunk lab backend:** the `chunk` run kind with a typed `ChunkLabResult` (also at `GET /api/runs/{id}/chunk-result`), `GET /api/chunks/{key}` and `GET /api/tokenizers`.
+- **Chunking Playground:** parser, chunker, enricher and tokenizer settings, with an estimate of LLM calls. Metric tiles and clickable flags. Views: chunk boundaries over the text, chunk-coloured element boxes on the page (split elements in red), a token histogram against the limit line, the semantic distance curve, an evidence table and an LLM-call log. An inspector compares `text` with `embed_text`, marking added context, the small-to-big window and any truncated tail.
+- **Compare tab:** two configurations with metric winners, per-quote containment and both results side by side.
+- **Learn content:** the Chunk stage page describes the lab and the measured results. [ADR 0006](docs/adr/0006-chunkers-enrichers-and-chunk-diagnostics.md) records the design. `scripts/try_chunker.py` is a new dev helper.
+- **Tests:** 149 backend unit and API tests, 4 integration tests (now including the real bge tokenizer), 41 frontend unit tests, 3 new Playwright tests (`e2e/phase3.spec.ts`), and a test that every component has a Learn card.
+
+### Fixed
+
+- **Evidence matcher false positives on short quotes.** Fuzzy `partial_ratio` scored "Q3 331.2" at 93 against ".3 331.2", the end of "338.3 331.2", so a chunk could "contain" a quote that the full text did not. Normalised quotes under 24 characters now need an exact match. No Phase 1 or 2 result changed.
+
+### Notes
+
+- **Demo results** (finance report, pdfplumber): fixed 200-character windows give 5/8 containment and cut the table mid-row; structure-aware hybrid gives 7/8 and keeps table, caption and footnote together. Across the three samples it is the only chunker with no cut tables or orphan headings. The naive recursive splitter strands two finance headings at chunk ends.
+- **Tokenizer mismatch:** structure-aware chunks sized for bge-small (512 tokens) include one that exceeds MiniLM's 256: 319 characters of the table would be silently dropped. MiniLM's bundled `tokenizer.json` truncates at 128, a third limit.
+- **LLM techniques on local gemma4:** one contextual summary takes about 60 s, most of it spent reading the whole document. A proposition passage takes about 30 s and rewrote "FY2025" as "Fiscal Year 2025", lowering containment from 7/8 to 6/8. The proposition chunker now drops `Section:` lines the model echoes from the prompt (version 2).
+
 ## Phase 2: Load & Parse lab — 2026-11-29
 
 ### Added
