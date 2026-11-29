@@ -51,7 +51,7 @@ This checklist and the changelog are updated, and committed, at the end of every
 
 - [x] All the chunkers from the catalogue. The semantic chunker is our own code so the distance curve can be shown
 - [x] Enrichers: breadcrumb, LLM contextual summary, hypothetical questions
-- [ ] Diagnostics: tokens per embedder tokenizer, silent-truncation warnings, split tables, orphan headings, evidence-containment
+- [x] Diagnostics: tokens per embedder tokenizer, silent-truncation warnings, split tables, orphan headings, evidence-containment
 - [ ] UI: chunk overlays, histogram against the token-limit line, distance curve with threshold, `text` vs `embed_text` inspector, A/B compare
 - [ ] Demo: fixed-size chunking cuts the table mid-row and gets flagged; structure-aware chunking keeps it whole, and containment rises
 

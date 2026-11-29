@@ -124,7 +124,9 @@ def normalize_slot(slot: Slot, registry: ComponentRegistry, stage: Stage) -> Slo
     """Check the slot holds a component of ``stage`` and fill in its default parameters."""
     cls = registry.get(slot.id)
     if cls.meta.stage is not stage:
-        raise InvalidConfigError(f"'{slot.id}' is not a {stage.value.replace('_', ' ')}")
+        name = stage.value.replace("_", " ")
+        article = "an" if name[0] in "aeiou" else "a"
+        raise InvalidConfigError(f"'{slot.id}' is not {article} {name}")
     return Slot(id=slot.id, params=cls.parse_params(slot.params).model_dump(mode="json"))
 
 

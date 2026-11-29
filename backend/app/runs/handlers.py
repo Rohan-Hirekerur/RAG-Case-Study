@@ -108,6 +108,14 @@ def default_handlers(deps: PipelineDeps | None = None) -> dict[RunKind, HandlerS
             phase=2,
             validate=validate_parse_lab(deps),
         )
+        from app.pipelines.chunk_lab import chunk_lab_handler, validate_chunk_lab
+
+        handlers[RunKind.CHUNK] = HandlerSpec(
+            handler=chunk_lab_handler(deps),
+            description="Chunk a parsed document, apply enrichers, and diagnose the chunks",
+            phase=3,
+            validate=validate_chunk_lab(deps),
+        )
         handlers[RunKind.QUERY] = HandlerSpec(
             handler=query_handler(deps),
             description="Answer a question through a pipeline recipe",

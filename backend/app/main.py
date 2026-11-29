@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from app.api import (
+    routes_chunk,
     routes_documents,
     routes_misc,
     routes_parse,
@@ -192,6 +193,7 @@ def create_app(
         routes_runs.router,
         routes_documents.router,
         routes_parse.router,
+        routes_chunk.router,
         routes_misc.router,
     ):
         app.include_router(router, prefix="/api")
