@@ -2,6 +2,15 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Process — 2026-11-29
+
+- Added [CLAUDE.md](CLAUDE.md), the working guide every session follows:
+  - start-of-session checks;
+  - milestone commits, plus resume notes when a session ends mid-phase;
+  - the end-of-phase checklist;
+  - rules for saving context and API quota;
+  - conventions and known gotchas.
+
 ## Phase 0: Foundations — 2026-11-29
 
 ### Added

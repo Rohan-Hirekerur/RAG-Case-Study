@@ -7,6 +7,7 @@ The case-study text (what each algorithm does, its trade-offs, and enterprise ex
 - Architecture and full roadmap: [`docs/architecture.md`](docs/architecture.md)
 - Design decisions: [`docs/adr/`](docs/adr/)
 - What changed and when: [`CHANGELOG.md`](CHANGELOG.md)
+- How work is resumed and tracked across sessions: [`CLAUDE.md`](CLAUDE.md)
 
 ## Progress
 
