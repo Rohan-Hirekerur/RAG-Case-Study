@@ -10,8 +10,9 @@ from fastapi import APIRouter, Query, Response
 from app.api.deps import ServicesDep
 from app.core.documents import ParsedDocument
 from app.core.render import render_page_png
+from app.core.runs import RunKind, RunStatus
 from app.eval.hidden_text import HiddenTextFlag
-from app.pipelines.parse_lab import hidden_text_flags
+from app.pipelines.parse_lab import ParseLabResult, hidden_text_flags
 from app.services.documents import InvalidUploadError
 from app.storage.artifacts import ArtifactNotFoundError
 
@@ -71,6 +72,15 @@ async def page_image(
     return Response(
         png, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"}
     )
+
+
+@router.get("/runs/{run_id}/parse-result", response_model=ParseLabResult)
+async def parse_result(run_id: str, services: ServicesDep) -> ParseLabResult:
+    """The typed result of a completed parse run."""
+    run = await services.runs.get(run_id)
+    if run.kind != RunKind.PARSE or run.status != RunStatus.COMPLETED or not run.result:
+        raise ArtifactNotFoundError(f"parse result of {run_id}")
+    return ParseLabResult.model_validate(run.result)
 
 
 @router.get("/documents/{document_id}/hidden-text", response_model=list[HiddenTextFlag])

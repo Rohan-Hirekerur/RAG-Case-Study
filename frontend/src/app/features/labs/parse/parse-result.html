@@ -1,0 +1,249 @@
+@let m = metrics();
+<div class="tiles" role="list" aria-label="Parse metrics">
+  @if (m.fact_survival; as fs) {
+    <div
+      class="tile tile--key"
+      role="listitem"
+      data-testid="fact-survival"
+      matTooltip="Gold evidence quotes still findable in the parsed text"
+    >
+      <span class="tile__value">{{ percent(fs.rate) }}</span>
+      <span class="tile__label">Fact survival · {{ fs.found }}/{{ fs.total }}</span>
+    </div>
+  }
+  <div class="tile" role="listitem" matTooltip="Parse and transform time when first computed">
+    <span class="tile__value">{{ seconds(m.seconds_per_page) }}</span>
+    <span class="tile__label">per page{{ result().cached ? ' · cached' : '' }}</span>
+  </div>
+  <div class="tile" role="listitem" data-testid="tables-recovered">
+    <span class="tile__value">{{ m.tables_with_grid }}/{{ m.tables }}</span>
+    <span class="tile__label">Tables with a grid</span>
+  </div>
+  <div class="tile" role="listitem">
+    <span class="tile__value">{{ doc().elements.length }}</span>
+    <span class="tile__label">Elements · {{ m.pages }} pages</span>
+  </div>
+  <div class="tile" role="listitem">
+    <span class="tile__value">{{ m.tokens }}</span>
+    <span class="tile__label">Tokens (approx.)</span>
+  </div>
+  <div class="tile" [class.tile--bad]="leaked().length" role="listitem" data-testid="hidden-text">
+    <span class="tile__value">{{ leaked().length }}/{{ m.hidden_text?.length ?? 0 }}</span>
+    <span class="tile__label">Hidden text passed on</span>
+  </div>
+</div>
+
+<div class="chips" aria-label="Element types">
+  @for (t of typeCounts(); track t.type) {
+    <span class="chip" [style.--chip]="styleOf(t.type).color">
+      {{ styleOf(t.type).label }} {{ t.count }}
+    </span>
+  }
+  @for (s of m.source_counts | keyvalue; track s.key) {
+    @if (s.key !== 'text_layer') {
+      <span class="chip chip--source">{{ sources[s.key] ?? s.key }} {{ s.value }}</span>
+    }
+  }
+</div>
+
+@if (leaked().length) {
+  <div class="alert alert--bad" role="alert">
+    <mat-icon aria-hidden="true">warning</mat-icon>
+    <div>
+      <strong>Hidden text reached the parsed output.</strong> A reader can't see it, but every later
+      stage (and the LLM) will.
+      @for (h of leaked(); track $index) {
+        <blockquote>
+          <span class="muted">Page {{ h.flag.page }} · {{ hiddenReasons[h.flag.reason] }}:</span>
+          {{ h.flag.text }}
+        </blockquote>
+      }
+    </div>
+  </div>
+}
+@if (doc().warnings?.length) {
+  <ul class="alert alert--warn" aria-label="Warnings">
+    @for (w of doc().warnings; track $index) {
+      <li>{{ w }}</li>
+    }
+  </ul>
+}
+
+<mat-button-toggle-group
+  class="views"
+  [value]="view()"
+  (change)="setView($event.value)"
+  aria-label="Parsed view"
+  hideSingleSelectionIndicator
+>
+  @if (hasGeometry()) {
+    <mat-button-toggle value="page">Page</mat-button-toggle>
+  }
+  <mat-button-toggle value="raw">Raw</mat-button-toggle>
+  <mat-button-toggle value="markdown">Markdown</mat-button-toggle>
+  <mat-button-toggle value="elements">Elements</mat-button-toggle>
+  <mat-button-toggle value="tables">Tables ({{ tables().length }})</mat-button-toggle>
+</mat-button-toggle-group>
+
+@switch (view()) {
+  @case ('page') {
+    <div class="pager" role="tablist" aria-label="Pages">
+      @for (p of doc().pages; track p.number) {
+        <button
+          type="button"
+          role="tab"
+          class="pager__btn"
+          [class.pager__btn--active]="p.number === pageNumber()"
+          [class.pager__btn--empty]="p.char_count === 0"
+          [attr.aria-selected]="p.number === pageNumber()"
+          (click)="pageNumber.set(p.number); selected.set(null)"
+        >
+          {{ p.number }}
+        </button>
+      }
+    </div>
+    <div class="page-split" [class.page-split--compact]="compact()">
+      <app-page-view
+        [documentId]="documentId()"
+        [doc]="doc()"
+        [pageNumber]="pageNumber()"
+        [(selected)]="selected"
+      />
+      <ol class="els" [attr.aria-label]="'Elements on page ' + pageNumber()">
+        @for (e of pageElements(); track e.index) {
+          <li
+            [class.active]="e.index === selected()"
+            (click)="selected.set(e.index)"
+            (keydown.enter)="selected.set(e.index)"
+            tabindex="0"
+          >
+            <span class="chip" [style.--chip]="styleOf(e.element.type).color">
+              {{ styleOf(e.element.type).label }}
+            </span>
+            @if (e.element.source !== 'text_layer') {
+              <span class="chip chip--source">
+                {{ sources[e.element.source ?? ''] }}
+                @if (e.element.confidence) {
+                  {{ percent(e.element.confidence) }}
+                }
+              </span>
+            }
+            <span class="els__text">{{ e.element.text }}</span>
+          </li>
+        } @empty {
+          <li class="muted">Nothing was extracted from this page.</li>
+        }
+      </ol>
+    </div>
+  }
+  @case ('raw') {
+    <p class="muted hint">
+      Exactly the text later stages receive (<code>canonical_text</code>), page by page.
+    </p>
+    @for (p of pages(); track p.number) {
+      <section class="raw">
+        <h4>
+          Page {{ p.number }}
+          @if (!p.hasTextLayer) {
+            <span class="chip chip--source">no text layer</span>
+          }
+        </h4>
+        <pre>{{ p.text || '(empty)' }}</pre>
+      </section>
+    }
+  }
+  @case ('markdown') {
+    <p class="muted hint">The document rebuilt from typed elements, as Markdown.</p>
+    <pre class="markdown">{{ markdown() }}</pre>
+  }
+  @case ('elements') {
+    <div class="table-scroll">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>Page</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Section</th>
+            <th>Text</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of doc().elements; track $index) {
+            <tr>
+              <td>{{ e.page }}</td>
+              <td>
+                <span class="chip" [style.--chip]="styleOf(e.type).color">{{
+                  styleOf(e.type).label
+                }}</span>
+              </td>
+              <td>{{ sources[e.source ?? 'text_layer'] }}</td>
+              <td class="muted">{{ (e.section_path ?? []).join(' › ') }}</td>
+              <td class="grid__text">{{ e.text }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @case ('tables') {
+    @for (t of tables(); track $index) {
+      <section class="tbl">
+        <h4>
+          Table on page {{ t.page }}
+          @if (!t.table) {
+            <span class="chip chip--source">no grid recovered</span>
+          }
+        </h4>
+        @if (t.table) {
+          <div class="table-scroll">
+            <table class="grid grid--data">
+              <thead>
+                @for (row of tableHeader(t); track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <th>{{ cell }}</th>
+                    }
+                  </tr>
+                }
+              </thead>
+              <tbody>
+                @for (row of tableBody(t); track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <pre>{{ t.text }}</pre>
+        }
+      </section>
+    } @empty {
+      <p class="muted">
+        No tables found. pypdf and MarkItDown's PDF mode never detect tables; try pdfplumber or
+        Docling.
+      </p>
+    }
+  }
+}
+
+@if (m.fact_survival; as fs) {
+  <section class="survival" aria-labelledby="survival-h">
+    <h4 id="survival-h">Which gold facts survived parsing</h4>
+    <ul>
+      @for (item of fs.items; track $index) {
+        <li [class.lost]="!item.found">
+          <mat-icon aria-hidden="true">{{ item.found ? 'check_circle' : 'cancel' }}</mat-icon>
+          <span>
+            <q>{{ item.evidence }}</q>
+            <span class="muted"> · {{ item.item_type }} · page {{ item.page ?? '?' }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+}

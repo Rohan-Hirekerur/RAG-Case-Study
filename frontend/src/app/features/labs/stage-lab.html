@@ -24,12 +24,20 @@
     </mat-tab>
     <mat-tab label="Playground">
       <div class="tab-body">
-        <app-phase-placeholder
-          icon="science"
-          [phase]="s.phase"
-          [heading]="'The ' + s.title + ' playground'"
-          [items]="s.playground"
-        />
+        @if (s.slug === 'load-parse') {
+          @defer (on viewport) {
+            <app-parse-lab />
+          } @placeholder {
+            <p class="muted">Loading the Load &amp; Parse playground…</p>
+          }
+        } @else {
+          <app-phase-placeholder
+            icon="science"
+            [phase]="s.phase"
+            [heading]="'The ' + s.title + ' playground'"
+            [items]="s.playground"
+          />
+        }
       </div>
     </mat-tab>
     <mat-tab label="Compare">

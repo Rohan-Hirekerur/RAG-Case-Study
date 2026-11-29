@@ -1,0 +1,52 @@
+.lab {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lab__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lab__output {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.progress p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.error {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--app-error);
+}
+
+.empty {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  mat-icon {
+    flex: none;
+    color: var(--app-ingestion);
+  }
+
+  p {
+    margin: 0;
+  }
+}

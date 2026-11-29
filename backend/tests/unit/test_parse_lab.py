@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 from typing import Any
 
@@ -147,3 +148,13 @@ async def test_parse_endpoints(client: httpx.AsyncClient, settings: Settings) ->
         )
     ).json()
     assert run["kind"] == "parse"
+    for _ in range(100):
+        info = (await client.get(f"/api/runs/{run['id']}")).json()
+        if info["status"] in ("completed", "failed"):
+            break
+        await asyncio.sleep(0.05)
+    result = (await client.get(f"/api/runs/{run['id']}/parse-result")).json()
+    assert result["parser"] == "parser.pypdf"
+    assert result["metrics"]["hidden_text"][0]["in_output"] is True  # pypdf passes it on
+    parsed = (await client.get(f"/api/parsed/{result['key']}")).json()
+    assert parsed["parser_id"] == "parser.pypdf" and len(parsed["pages"]) == 4

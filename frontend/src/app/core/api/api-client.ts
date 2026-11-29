@@ -10,6 +10,8 @@ import type {
   ContentDoc,
   DocumentInfo,
   GoldSet,
+  ParseLabResult,
+  ParsedDocument,
   ProviderStatus,
   ProviderTestRequest,
   ProviderTestResult,
@@ -110,6 +112,16 @@ export class ApiClient {
     return this.http.get<GoldSet>(`${API_BASE}/goldsets/${encodeURIComponent(goldsetId)}`);
   }
 
+  parsed(key: string): Observable<ParsedDocument> {
+    return this.http.get<ParsedDocument>(`${API_BASE}/parsed/${encodeURIComponent(key)}`);
+  }
+
+  parseResult(runId: string): Observable<ParseLabResult> {
+    return this.http.get<ParseLabResult>(
+      `${API_BASE}/runs/${encodeURIComponent(runId)}/parse-result`,
+    );
+  }
+
   artifact(key: string, offset = 0, limit?: number): Observable<ArtifactPage> {
     const params: Record<string, number> = { offset };
     if (limit) {
@@ -119,6 +131,11 @@ export class ApiClient {
       params,
     });
   }
+}
+
+/** A rendered PDF page (PNG), for drawing element boxes over it. */
+export function pageImageUrl(documentId: string, page: number, dpi = 110): string {
+  return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${page}/image?dpi=${dpi}`;
 }
 
 /** Human-readable message for an HTTP or runtime error (FastAPI puts details in `detail`). */

@@ -1,0 +1,90 @@
+<div class="config" [attr.aria-label]="label() ? 'Configuration ' + label() : null">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="config__parser">
+    <mat-label>{{ label() ? 'Parser ' + label() : 'Parser' }}</mat-label>
+    <mat-select
+      [attr.data-testid]="'parser-select' + (label() ? '-' + label() : '')"
+      [value]="config().parser.id"
+      (valueChange)="setParser($event)"
+      [disabled]="disabled()"
+    >
+      @for (p of parsers(); track p.meta.id) {
+        <mat-option [value]="p.meta.id" [disabled]="!p.availability.available || !readsFormat(p)">
+          {{ p.meta.name }}
+          @if (!readsFormat(p)) {
+            <span class="muted"> · can't read .{{ format() }}</span>
+          } @else if (!p.availability.available) {
+            <span class="muted"> · unavailable</span>
+          }
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (parser(); as p) {
+    <section class="card" aria-label="About this parser">
+      <p class="card__summary">{{ p.meta.summary }}</p>
+      <div class="badges">
+        <span class="badge" [matTooltip]="egress[p.meta.egress ?? 'local'].tip">
+          <mat-icon aria-hidden="true">{{ egress[p.meta.egress ?? 'local'].icon }}</mat-icon>
+          {{ egress[p.meta.egress ?? 'local'].label }}
+        </span>
+        <span class="badge" matTooltip="License">
+          <mat-icon aria-hidden="true">gavel</mat-icon>{{ p.meta.license ?? 'Unknown' }}
+        </span>
+        <span class="badge" matTooltip="Typical speed">
+          <mat-icon aria-hidden="true">speed</mat-icon>{{ latency[p.meta.latency ?? 'fast'] }}
+        </span>
+        <span class="badge" matTooltip="File types it reads">
+          <mat-icon aria-hidden="true">description</mat-icon>{{ (p.formats ?? []).join(', ') }}
+        </span>
+      </div>
+      <details>
+        <summary>Pros and cons</summary>
+        <div class="proscons">
+          <ul class="pros">
+            @for (pro of p.meta.pros ?? []; track pro) {
+              <li>{{ pro }}</li>
+            }
+          </ul>
+          <ul class="cons">
+            @for (con of p.meta.cons ?? []; track con) {
+              <li>{{ con }}</li>
+            }
+          </ul>
+        </div>
+      </details>
+      @if (!p.availability.available) {
+        <p class="warn">{{ p.availability.reasons?.join('; ') }}</p>
+      }
+      <app-schema-form
+        [schema]="schema(p)"
+        [value]="parserParams()"
+        (valueChange)="setParserParams($event)"
+        [disabled]="disabled()"
+      />
+    </section>
+  }
+
+  <h3 class="config__heading">Transforms <span class="muted">(applied in this order)</span></h3>
+  @for (t of orderedTransforms(); track t.meta.id) {
+    <section class="transform" [class.transform--on]="!!transformSlot(t.meta.id)">
+      <mat-slide-toggle
+        [attr.data-testid]="'toggle-' + t.meta.id + (label() ? '-' + label() : '')"
+        [checked]="!!transformSlot(t.meta.id)"
+        (change)="toggleTransform(t, $event.checked)"
+        [disabled]="disabled()"
+      >
+        {{ t.meta.name }}
+      </mat-slide-toggle>
+      <p class="muted transform__summary">{{ t.meta.summary }}</p>
+      @if (transformSlot(t.meta.id)) {
+        <app-schema-form
+          [schema]="schema(t)"
+          [value]="transformParams(t)"
+          (valueChange)="setTransformParams(t.meta.id, $event)"
+          [disabled]="disabled()"
+        />
+      }
+    </section>
+  }
+</div>

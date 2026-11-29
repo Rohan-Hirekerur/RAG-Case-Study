@@ -13,7 +13,7 @@ from app.core.config import InvalidConfigError, Slot, normalize_transform
 from app.core.events import EventType
 from app.eval.goldsets import load_goldsets
 from app.eval.hidden_text import HiddenTextFlag, scan_hidden_text
-from app.eval.parse_metrics import parse_metrics
+from app.eval.parse_metrics import ParseMetrics, parse_metrics
 from app.pipelines.bridge import emit, emit_metric, run_graph, stage
 from app.pipelines.deps import PipelineDeps
 from app.pipelines.parsing import parse_document
@@ -78,6 +78,19 @@ async def hidden_text_flags(
     return flags
 
 
+class ParseLabResult(BaseModel):
+    """What a parse run returns (its ``result``) and what the lab UI renders."""
+
+    document_id: str
+    key: str = Field(description="Artifact key of the final parsed document: GET /parsed/{key}")
+    parser: str
+    transforms: list[str] = Field(default_factory=list)
+    label: str = ""
+    cached: bool = False
+    steps: list[dict[str, Any]] = Field(default_factory=list)
+    metrics: ParseMetrics
+
+
 class _State(TypedDict, total=False):
     params: dict[str, Any]
     document: DocumentInfo
@@ -133,15 +146,17 @@ def build_parse_lab_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, An
                 emit_metric("load-parse", "fact_survival", metrics.fact_survival.rate)
             leaked = sum(h.in_output for h in metrics.hidden_text)
             emit_metric("load-parse", "hidden_text_passed_on", leaked)
-        return {
-            "result": {
-                "document_id": document.id,
-                "key": outcome.key,
-                "parser": params.parser.id,
-                "label": params.label,
-                "metrics": metrics.model_dump(mode="json"),
-            }
-        }
+        result = ParseLabResult(
+            document_id=document.id,
+            key=outcome.key,
+            parser=params.parser.id,
+            transforms=[t.id for t in params.transforms],
+            label=params.label,
+            cached=outcome.cached,
+            steps=outcome.steps,
+            metrics=metrics,
+        )
+        return {"result": result.model_dump(mode="json")}
 
     graph = StateGraph(_State)
     graph.add_node("parse", parse)

@@ -382,6 +382,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/parsed/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Parsed
+     * @description A parser's or transform's full output, by the artifact key from a run.
+     */
+    get: operations['get_parsed_api_parsed__key__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/documents/{document_id}/pages/{page}/image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Page Image
+     * @description A PDF page rendered as PNG (cached), for drawing element boxes over it.
+     */
+    get: operations['page_image_api_documents__document_id__pages__page__image_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/runs/{run_id}/parse-result': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Parse Result
+     * @description The typed result of a completed parse run.
+     */
+    get: operations['parse_result_api_runs__run_id__parse_result_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/documents/{document_id}/hidden-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Hidden Text
+     * @description Text a reader can't see but a parser extracts (white, tiny or off-page).
+     */
+    get: operations['hidden_text_api_documents__document_id__hidden_text_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/workspaces': {
     parameters: {
       query?: never;
@@ -508,11 +588,25 @@ export interface components {
       /** Reasons */
       reasons?: string[];
     };
+    /**
+     * BBox
+     * @description A box on a page in PDF points, origin top-left.
+     */
+    BBox: {
+      /** X0 */
+      x0: number;
+      /** Y0 */
+      y0: number;
+      /** X1 */
+      x1: number;
+      /** Y1 */
+      y1: number;
+    };
     /** Body_upload_document_api_documents_post */
     Body_upload_document_api_documents_post: {
       /**
        * File
-       * @description A PDF file
+       * @description A PDF, Word, PowerPoint, Excel or HTML file
        */
       file: string;
       /**
@@ -540,6 +634,11 @@ export interface components {
       availability: components['schemas']['Availability'];
       /** Has Doc */
       has_doc: boolean;
+      /**
+       * Formats
+       * @description File types a parser reads (empty for other stages)
+       */
+      formats?: string[];
     };
     /** ComponentMeta */
     ComponentMeta: {
@@ -666,6 +765,62 @@ export interface components {
      * @enum {string}
      */
     Egress: 'local' | 'cloud' | 'provider_dependent';
+    /** Element */
+    Element: {
+      type: components['schemas']['ElementType'];
+      /** Text */
+      text: string;
+      /** Page */
+      page: number;
+      /**
+       * Start
+       * @description Start offset in canonical_text
+       */
+      start: number;
+      /**
+       * End
+       * @description End offset in canonical_text (exclusive)
+       */
+      end: number;
+      bbox?: components['schemas']['BBox'] | null;
+      /** Section Path */
+      section_path?: string[];
+      /** @default text_layer */
+      source: components['schemas']['ElementSource'];
+      /**
+       * Level
+       * @description Heading level (1 = top) for titles and headers
+       */
+      level?: number | null;
+      /** @description The recovered grid, for table elements */
+      table?: components['schemas']['TableData'] | null;
+      /**
+       * Confidence
+       * @description OCR or model confidence, 0 to 1
+       */
+      confidence?: number | null;
+    };
+    /**
+     * ElementSource
+     * @enum {string}
+     */
+    ElementSource: 'text_layer' | 'ocr' | 'vlm';
+    /**
+     * ElementType
+     * @enum {string}
+     */
+    ElementType:
+      | 'title'
+      | 'section_header'
+      | 'paragraph'
+      | 'list_item'
+      | 'table'
+      | 'figure'
+      | 'caption'
+      | 'footnote'
+      | 'header'
+      | 'footer'
+      | 'formula';
     /**
      * EventType
      * @enum {string}
@@ -684,6 +839,36 @@ export interface components {
       | 'guard.decision'
       | 'provider.rate_limited'
       | 'log';
+    /** EvidenceSurvival */
+    EvidenceSurvival: {
+      /** Item Id */
+      item_id: string;
+      /** Question */
+      question: string;
+      /** Item Type */
+      item_type: string;
+      /** Evidence */
+      evidence: string;
+      /** Page */
+      page?: number | null;
+      /** Found */
+      found: boolean;
+      /** Score */
+      score: number;
+    };
+    /** FactSurvival */
+    FactSurvival: {
+      /** Goldset Id */
+      goldset_id: string;
+      /** Found */
+      found: number;
+      /** Total */
+      total: number;
+      /** Rate */
+      rate: number;
+      /** Items */
+      items: components['schemas']['EvidenceSurvival'][];
+    };
     /** GoldItem */
     GoldItem: {
       /** Id */
@@ -742,6 +927,29 @@ export interface components {
       /** Status */
       status: string;
     };
+    /** HiddenTextFlag */
+    HiddenTextFlag: {
+      /** Page */
+      page: number;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: 'white_text' | 'tiny_text' | 'off_page';
+      /** Text */
+      text: string;
+      /** Chars */
+      chars: number;
+    };
+    /** HiddenTextResult */
+    HiddenTextResult: {
+      flag: components['schemas']['HiddenTextFlag'];
+      /**
+       * In Output
+       * @description The parser passed this hidden text on to later stages
+       */
+      in_output: boolean;
+    };
     /** IngestConfig */
     IngestConfig: {
       /**
@@ -751,6 +959,11 @@ export interface components {
        *     }
        */
       parser: components['schemas']['Slot'];
+      /**
+       * Transforms
+       * @description Applied in order after parsing, before chunking
+       */
+      transforms?: components['schemas']['Slot'][];
       /**
        * @default {
        *       "id": "chunker.recursive",
@@ -827,6 +1040,123 @@ export interface components {
        */
       available?: boolean | null;
     };
+    /** Page */
+    Page: {
+      /** Number */
+      number: number;
+      /** Width */
+      width?: number | null;
+      /** Height */
+      height?: number | null;
+      /**
+       * Start
+       * @description Start offset of this page in canonical_text
+       */
+      start: number;
+      /** End */
+      end: number;
+      /**
+       * Char Count
+       * @default 0
+       */
+      char_count: number;
+      /**
+       * Has Text Layer
+       * @default true
+       */
+      has_text_layer: boolean;
+    };
+    /**
+     * ParseLabResult
+     * @description What a parse run returns (its ``result``) and what the lab UI renders.
+     */
+    ParseLabResult: {
+      /** Document Id */
+      document_id: string;
+      /**
+       * Key
+       * @description Artifact key of the final parsed document: GET /parsed/{key}
+       */
+      key: string;
+      /** Parser */
+      parser: string;
+      /** Transforms */
+      transforms?: string[];
+      /**
+       * Label
+       * @default
+       */
+      label: string;
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean;
+      /** Steps */
+      steps?: {
+        [key: string]: unknown;
+      }[];
+      metrics: components['schemas']['ParseMetrics'];
+    };
+    /** ParseMetrics */
+    ParseMetrics: {
+      /** Pages */
+      pages: number;
+      /**
+       * Seconds
+       * @description Total time to parse and transform, when first computed
+       */
+      seconds: number;
+      /** Seconds Per Page */
+      seconds_per_page: number;
+      /** Characters */
+      characters: number;
+      /** Tokens */
+      tokens: number;
+      /** Element Counts */
+      element_counts: {
+        [key: string]: number;
+      };
+      /** Source Counts */
+      source_counts: {
+        [key: string]: number;
+      };
+      /** Tables */
+      tables: number;
+      /** Tables With Grid */
+      tables_with_grid: number;
+      /** Figures */
+      figures: number;
+      /** Pages Without Text Layer */
+      pages_without_text_layer: number[];
+      /** Empty Pages */
+      empty_pages: number[];
+      fact_survival?: components['schemas']['FactSurvival'] | null;
+      /** Hidden Text */
+      hidden_text?: components['schemas']['HiddenTextResult'][];
+    };
+    /** ParsedDocument */
+    ParsedDocument: {
+      /** Parser Id */
+      parser_id: string;
+      /** Filename */
+      filename: string;
+      /** Pages */
+      pages: components['schemas']['Page'][];
+      /** Elements */
+      elements: components['schemas']['Element'][];
+      /**
+       * Canonical Text
+       * @description Exactly the text that later stages see
+       */
+      canonical_text: string;
+      /** Warnings */
+      warnings?: string[];
+      /** Meta */
+      meta?: {
+        [key: string]: unknown;
+      };
+    };
     /** PipelineConfig */
     PipelineConfig: {
       /**
@@ -850,6 +1180,7 @@ export interface components {
        *         "id": "parser.pypdf",
        *         "params": {}
        *       },
+       *       "transforms": [],
        *       "chunker": {
        *         "id": "chunker.recursive",
        *         "params": {}
@@ -1164,6 +1495,20 @@ export interface components {
       | 'evaluator'
       | 'graph'
       | 'demo';
+    /** TableData */
+    TableData: {
+      /**
+       * Rows
+       * @description Cell text, row by row; merged cells repeat
+       */
+      rows: string[][];
+      /**
+       * Header Rows
+       * @description How many leading rows are column headers
+       * @default 1
+       */
+      header_rows: number;
+    };
     /** UsageToday */
     UsageToday: {
       /** Day */
@@ -1941,6 +2286,133 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ArtifactPage'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_parsed_api_parsed__key__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ParsedDocument'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  page_image_api_documents__document_id__pages__page__image_get: {
+    parameters: {
+      query?: {
+        dpi?: number;
+      };
+      header?: never;
+      path: {
+        document_id: string;
+        page: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/png': unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  parse_result_api_runs__run_id__parse_result_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ParseLabResult'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  hidden_text_api_documents__document_id__hidden_text_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiddenTextFlag'][];
         };
       };
       /** @description Validation Error */
