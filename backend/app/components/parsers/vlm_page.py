@@ -11,7 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.components.base import ParseContext, Parser
 from app.components.parsers.markdown_blocks import markdown_blocks
-from app.components.parsers.pdfplumber_layout import PdfplumberParams, page_blocks
+from app.components.parsers.pdfplumber_layout import (
+    PdfplumberParams,
+    body_font_size,
+    page_blocks,
+)
 from app.core.builder import MIN_TEXT_CHARS, DocumentBuilder
 from app.core.documents import ElementSource, ParsedDocument
 from app.core.render import iter_page_images
@@ -234,6 +238,7 @@ class VlmPageParser(Parser):
 
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             pages = list(pdf.pages)
+            body = body_font_size(pages)
             sizes = [(float(p.width), float(p.height)) for p in pages]
             scanned = {
                 i + 1
@@ -250,7 +255,7 @@ class VlmPageParser(Parser):
             if params.other_pages == "pdfplumber":
                 layout = PdfplumberParams()
                 blocks = {
-                    i + 1: page_blocks(p, layout)
+                    i + 1: page_blocks(p, layout, body)
                     for i, p in enumerate(pages)
                     if i + 1 not in selected
                 }

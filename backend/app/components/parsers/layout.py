@@ -157,14 +157,56 @@ _NUMERIC = re.compile(r"^[\s$€£(+-]*\d[\d,.]*\s*%?\)?$")
 
 
 def header_row_count(rows: Sequence[Sequence[str | None]], cap: int = 3) -> int:
-    """Leading rows with no numeric cells (years like FY2025 don't count as numbers)."""
-    count = 0
-    for row in rows[:cap]:
+    """How many leading rows are column headers.
+
+    The first row is a header unless it holds numbers. A further row counts only if it looks
+    like the second level of a multi-level header: no numbers, and a blank first cell (the
+    label above it, such as "Segment", spans both rows). Years such as FY2025 aren't numbers.
+    """
+    if len(rows) < 2:
+        return 0
+
+    def numeric(row: Sequence[str | None]) -> bool:
         cells = [(c or "").strip() for c in row]
-        if any(_NUMERIC.match(c) and not re.fullmatch(r"(?:FY)?\d{4}", c) for c in cells if c):
+        return any(_NUMERIC.match(c) and not re.fullmatch(r"(?:FY)?\d{4}", c) for c in cells if c)
+
+    if numeric(rows[0]):
+        return 0
+    count = 1
+    for row in rows[1:cap]:
+        if numeric(row) or (row and (row[0] or "").strip()):
             break
         count += 1
-    return max(1, min(count, len(rows) - 1)) if len(rows) > 1 else 0
+    return min(count, len(rows) - 1)
+
+
+def split_stacked_rows(rows: Sequence[Sequence[str | None]]) -> list[list[str | None]]:
+    """Unruled body rows come back as one row whose cells hold several lines; split them.
+
+    A row is split only when every non-empty cell has the same number of lines, so ordinary
+    wrapped text in a single cell is left alone.
+    """
+    out: list[list[str | None]] = []
+    for row in rows:
+        parts = [(c or "").split("\n") if c else None for c in row]
+        counts = {len(p) for p in parts if p is not None}
+        if len(counts) == 1 and (n := counts.pop()) > 1 and sum(p is not None for p in parts) > 1:
+            out.extend([p[i] if p is not None else None for p in parts] for i in range(n))
+        else:
+            out.append(list(row))
+    return out
+
+
+def weighted_median_size(segments: Sequence[Segment]) -> float:
+    """Body font size: the size most characters are set in (short running lines barely count)."""
+    sized = sorted((s.size, len(s.text)) for s in segments if s.words)
+    total = sum(n for _, n in sized)
+    running = 0
+    for size, n in sized:
+        running += n
+        if running * 2 >= total:
+            return size
+    return 10.0
 
 
 def fill_merged(rows: Sequence[Sequence[str | None]], header_rows: int) -> list[list[str]]:
@@ -187,10 +229,13 @@ def build_blocks(
     page_height: float,
     columns: ColumnMode = "auto",
     running_margin: float = 50.0,
+    body_size: float | None = None,
 ) -> list[Block]:
-    """Merge ordered segments into typed blocks."""
-    text_sizes = [s.size for s in segments if not s.table and s.words]
-    body_size = statistics.median(text_sizes) if text_sizes else 10.0
+    """Merge ordered segments into typed blocks.
+
+    ``body_size`` is the document's usual text size; without it, the page's is used.
+    """
+    body_size = body_size or weighted_median_size(segments)
     blocks: list[Block] = []
     previous: tuple[Segment, int] | None = None
 
@@ -264,7 +309,13 @@ def _classify(
         return ElementType.HEADER
     if segment.top > page_height - running_margin:
         return ElementType.FOOTER
-    short = len(segment.text) < 90
+    text = segment.text.rstrip()
+    # Headings are short and don't end like sentences ("8. Results" is fine, "…planning." isn't).
+    short = (
+        len(text) < 90
+        and any(ch.isalpha() for ch in text)  # diagram callouts such as "3" aren't headings
+        and not (text.endswith(".") and len(text.split()) > 3)
+    )
     if short and segment.size >= body_size * 1.5:
         return ElementType.TITLE
     if short and (segment.size >= body_size * 1.15 or (segment.bold and len(segment.text) < 60)):

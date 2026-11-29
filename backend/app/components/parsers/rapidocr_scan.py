@@ -10,7 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.components.base import Parser
 from app.components.parsers.layout import Segment, Word, build_blocks, group_lines, split_line
-from app.components.parsers.pdfplumber_layout import PdfplumberParams, page_blocks
+from app.components.parsers.pdfplumber_layout import (
+    PdfplumberParams,
+    body_font_size,
+    page_blocks,
+)
 from app.core.builder import MIN_TEXT_CHARS, DocumentBuilder
 from app.core.documents import ElementSource, ParsedDocument
 from app.core.render import iter_page_images
@@ -131,6 +135,7 @@ class RapidOcrParser(Parser):
 
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             plumber_pages = list(pdf.pages)
+            body = body_font_size(plumber_pages)
             needs_ocr = {
                 i + 1
                 for i, page in enumerate(plumber_pages)
@@ -142,7 +147,7 @@ class RapidOcrParser(Parser):
                 width, height = float(page.width), float(page.height)
                 if number not in needs_ocr:
                     builder.page(number, width, height)
-                    for block in page_blocks(page, layout):
+                    for block in page_blocks(page, layout, body):
                         builder.add(
                             block.type,
                             block.text,

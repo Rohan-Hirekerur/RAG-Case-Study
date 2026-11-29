@@ -100,6 +100,14 @@ def default_handlers(deps: PipelineDeps | None = None) -> dict[RunKind, HandlerS
             phase=1,
             validate=validate_ingest,
         )
+        from app.pipelines.parse_lab import parse_lab_handler, validate_parse_lab
+
+        handlers[RunKind.PARSE] = HandlerSpec(
+            handler=parse_lab_handler(deps),
+            description="Run one parser and its transforms, and measure the result",
+            phase=2,
+            validate=validate_parse_lab(deps),
+        )
         handlers[RunKind.QUERY] = HandlerSpec(
             handler=query_handler(deps),
             description="Answer a question through a pipeline recipe",

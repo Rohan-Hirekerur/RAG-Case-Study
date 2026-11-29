@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from app.api import (
     routes_documents,
     routes_misc,
+    routes_parse,
     routes_providers,
     routes_registry,
     routes_runs,
@@ -190,6 +191,7 @@ def create_app(
         routes_providers.router,
         routes_runs.router,
         routes_documents.router,
+        routes_parse.router,
         routes_misc.router,
     ):
         app.include_router(router, prefix="/api")

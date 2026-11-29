@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from collections import Counter
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +19,7 @@ from app.components.parsers.layout import (
     group_lines,
     header_row_count,
     split_line,
+    split_stacked_rows,
 )
 from app.core.builder import DocumentBuilder
 from app.core.documents import ElementType, ParsedDocument
@@ -84,7 +86,14 @@ def _inside(word: Word, box: tuple[float, float, float, float]) -> bool:
     return box[0] <= cx <= box[2] and box[1] <= cy <= box[3]
 
 
-def page_blocks(page: Any, params: PdfplumberParams) -> list[Block]:
+def body_font_size(pages: Any) -> float | None:
+    """The most common character size in the document: its body text."""
+    sizes = Counter(round(float(c.get("size") or 0), 1) for page in pages for c in page.chars)
+    sizes.pop(0.0, None)
+    return sizes.most_common(1)[0][0] if sizes else None
+
+
+def page_blocks(page: Any, params: PdfplumberParams, body_size: float | None = None) -> list[Block]:
     """Typed blocks, in reading order, for one pdfplumber page."""
     segments: list[Segment] = []
     boxes: list[tuple[float, float, float, float]] = []
@@ -94,7 +103,7 @@ def page_blocks(page: Any, params: PdfplumberParams) -> list[Block]:
             "horizontal_strategy": params.table_strategy,
         }
         for table in page.find_tables(settings):
-            rows = table.extract()
+            rows = split_stacked_rows(table.extract())
             if len(rows) < 2 or max(len(r) for r in rows) < 2:
                 continue
             header_rows = header_row_count(rows)
@@ -118,6 +127,7 @@ def page_blocks(page: Any, params: PdfplumberParams) -> list[Block]:
         page_height=float(page.height),
         columns=params.columns,
         running_margin=params.running_margin,
+        body_size=body_size,
     )
 
 
@@ -159,9 +169,10 @@ class PdfplumberParser(Parser):
         builder = DocumentBuilder(self.meta.id, filename)
         tables_found = 0
         with pdfplumber.open(io.BytesIO(data)) as pdf:
+            body = body_font_size(pdf.pages)
             for number, page in enumerate(pdf.pages, start=1):
                 builder.page(number, float(page.width), float(page.height))
-                blocks = page_blocks(page, params)
+                blocks = page_blocks(page, params, body)
                 if not any(b.type is not ElementType.FIGURE for b in blocks):
                     builder.warn(
                         f"Page {number} has no text layer (a scan or an image). pdfplumber "

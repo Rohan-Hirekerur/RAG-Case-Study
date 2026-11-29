@@ -73,8 +73,10 @@ async def test_cancel_stops_a_running_run(client: httpx.AsyncClient) -> None:
 
 
 async def test_invalid_requests_are_rejected(client: httpx.AsyncClient) -> None:
-    unavailable = await client.post("/api/runs", json={"kind": "parse"})
-    assert unavailable.status_code == 400 and "Phase 2" in unavailable.json()["detail"]
+    unavailable = await client.post("/api/runs", json={"kind": "chunk"})
+    assert unavailable.status_code == 400 and "Phase 3" in unavailable.json()["detail"]
+    missing_document = await client.post("/api/runs", json={"kind": "parse", "params": {}})
+    assert missing_document.status_code == 422
     invalid = await client.post("/api/runs", json={"kind": "demo", "params": {"stages": 99}})
     assert invalid.status_code == 422
     unknown_param = await client.post("/api/runs", json={"kind": "demo", "params": {"nope": 1}})

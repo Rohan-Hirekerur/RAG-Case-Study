@@ -94,7 +94,7 @@ PLANNED_KINDS: dict[RunKind, tuple[str, int]] = {
     RunKind.DEMO: ("Simulated pipeline run for testing live streaming", 0),
     RunKind.INGEST: ("Parse, chunk, embed and index a document", 1),
     RunKind.QUERY: ("Answer a question through a pipeline recipe", 1),
-    RunKind.PARSE: ("Run one parser and inspect its output", 2),
+    RunKind.PARSE: ("Run one parser and its transforms, and measure the result", 2),
     RunKind.CHUNK: ("Run one chunker on a parsed document", 3),
     RunKind.EMBED: ("Embed chunks with one model", 4),
     RunKind.INDEX: ("Build a vector or sparse index", 4),
