@@ -1,0 +1,21 @@
+# Structured ingestion: keep tables and headings, chunk along them, and label each chunk with
+# its section. Same query side as naive, so any difference comes from ingestion.
+title: Structured ingestion
+description: >-
+  pdfplumber keeps the table grid, structure-aware hybrid chunks (400 bge tokens) never cut a
+  table row, and a section breadcrumb is added to what is embedded. Query side as in naive.
+
+ingest:
+  parser: {id: parser.pdfplumber}
+  chunker: {id: chunker.structure, params: {mode: hybrid, max_tokens: 400}}
+  enrichers:
+    - {id: enricher.breadcrumb}
+  embedder: {id: embedder.fastembed}
+  store: {id: vector_store.chroma, params: {space: cosine}}
+
+query:
+  rag_type: naive
+  retriever: {id: retriever.dense, params: {top_k: 5}}
+  context: {id: context_builder.simple, params: {token_budget: 2000}}
+  generator: {id: generator.llm, params: {provider: auto, temperature: 0}}
+  citation: {id: citation.inline}

@@ -40,7 +40,9 @@ def check_format(parser: Parser, filename: str, data: bytes) -> None:
         )
 
 
-def _context(deps: PipelineDeps, stage_slug: str) -> ParseContext:
+def stage_context(deps: PipelineDeps, stage_slug: str) -> ParseContext:
+    """Gateway access plus progress events on ``stage_slug``, for parsers, chunkers, enrichers."""
+
     async def progress(current: int, total: int, message: str) -> None:
         emit(
             EventType.STAGE_PROGRESS,
@@ -79,7 +81,7 @@ async def parse_document(
         if data is None:
             data = await deps.documents.read_bytes(document_id)
         started = time.perf_counter()
-        context = _context(deps, stage_slug)
+        context = stage_context(deps, stage_slug)
         if index == 0:
             parser = deps.create(slot, Parser)
             check_format(parser, filename, data)

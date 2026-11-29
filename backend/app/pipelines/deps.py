@@ -47,11 +47,17 @@ class IngestKeys:
     embed: str
     index: str
     transforms: tuple[str, ...] = ()
+    enrich: tuple[str, ...] = ()
 
     @property
     def parsed(self) -> str:
         """Key of the document the chunker sees: after the last transform, if any."""
         return self.transforms[-1] if self.transforms else self.parse
+
+    @property
+    def chunked(self) -> str:
+        """Key of the chunks the embedder sees: after the last enricher, if any."""
+        return self.enrich[-1] if self.enrich else self.chunk
 
     @property
     def collection(self) -> str:
@@ -75,11 +81,12 @@ def ingest_keys(deps: PipelineDeps, sha256: str, config: IngestConfig) -> Ingest
         upstream_key=transforms[-1] if transforms else parse,
         version=deps.version(config.chunker),
     )
+    enrich = enrich_keys(deps, chunk, config.enrichers)
     embed = make(
         kind="embeddings",
         component_id=config.embedder.id,
         params=config.embedder.params,
-        upstream_key=chunk,
+        upstream_key=enrich[-1] if enrich else chunk,
         version=deps.version(config.embedder),
     )
     index = make(
@@ -89,7 +96,14 @@ def ingest_keys(deps: PipelineDeps, sha256: str, config: IngestConfig) -> Ingest
         upstream_key=embed,
         version=deps.version(config.store),
     )
-    return IngestKeys(parse=parse, chunk=chunk, embed=embed, index=index, transforms=transforms)
+    return IngestKeys(
+        parse=parse,
+        chunk=chunk,
+        embed=embed,
+        index=index,
+        transforms=transforms,
+        enrich=enrich,
+    )
 
 
 def parse_keys(deps: PipelineDeps, sha256: str, parser: Slot, transforms: list[Slot]) -> list[str]:
@@ -109,6 +123,34 @@ def transform_keys(deps: PipelineDeps, upstream: str, transforms: list[Slot]) ->
     for slot in transforms:
         upstream = deps.artifacts.make_key(
             kind="parsed",
+            component_id=slot.id,
+            params=slot.params,
+            upstream_key=upstream,
+            version=deps.version(slot),
+        )
+        keys.append(upstream)
+    return tuple(keys)
+
+
+def chunk_keys(
+    deps: PipelineDeps, parsed_key: str, chunker: Slot, enrichers: list[Slot]
+) -> list[str]:
+    """Keys of the chunker's output and of each enricher's output, in order."""
+    chunk = deps.artifacts.make_key(
+        kind="chunks",
+        component_id=chunker.id,
+        params=chunker.params,
+        upstream_key=parsed_key,
+        version=deps.version(chunker),
+    )
+    return [chunk, *enrich_keys(deps, chunk, enrichers)]
+
+
+def enrich_keys(deps: PipelineDeps, upstream: str, enrichers: list[Slot]) -> tuple[str, ...]:
+    keys: list[str] = []
+    for slot in enrichers:
+        upstream = deps.artifacts.make_key(
+            kind="chunks",
             component_id=slot.id,
             params=slot.params,
             upstream_key=upstream,

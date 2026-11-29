@@ -31,6 +31,9 @@ class IngestConfig(BaseModel):
         default_factory=list, description="Applied in order after parsing, before chunking"
     )
     chunker: Slot = Slot(id="chunker.recursive")
+    enrichers: list[Slot] = Field(
+        default_factory=list, description="Applied in order to the chunks, before embedding"
+    )
     embedder: Slot = Slot(id="embedder.fastembed")
     store: Slot = Slot(id="vector_store.chroma")
 
@@ -81,7 +84,7 @@ def _slots(config: PipelineConfig) -> dict[str, tuple[BaseModel, str]]:
         **{
             name: (config.ingest, name)
             for name in IngestConfig.model_fields
-            if name != "transforms"
+            if name not in ("transforms", "enrichers")
         },
         **{name: (config.query, name) for name in QueryConfig.model_fields if name != "rag_type"},
     }
@@ -113,14 +116,24 @@ def normalize_config(config: PipelineConfig, registry: ComponentRegistry) -> Pip
         params = cls.parse_params(slot.params).model_dump(mode="json")
         setattr(holder, field, Slot(id=slot.id, params=params))
     result.ingest.transforms = [normalize_transform(t, registry) for t in result.ingest.transforms]
+    result.ingest.enrichers = [normalize_enricher(e, registry) for e in result.ingest.enrichers]
     return result
 
 
-def normalize_transform(slot: Slot, registry: ComponentRegistry) -> Slot:
+def normalize_slot(slot: Slot, registry: ComponentRegistry, stage: Stage) -> Slot:
+    """Check the slot holds a component of ``stage`` and fill in its default parameters."""
     cls = registry.get(slot.id)
-    if cls.meta.stage is not Stage.TRANSFORM:
-        raise InvalidConfigError(f"'{slot.id}' is not a transform")
+    if cls.meta.stage is not stage:
+        raise InvalidConfigError(f"'{slot.id}' is not a {stage.value.replace('_', ' ')}")
     return Slot(id=slot.id, params=cls.parse_params(slot.params).model_dump(mode="json"))
+
+
+def normalize_transform(slot: Slot, registry: ComponentRegistry) -> Slot:
+    return normalize_slot(slot, registry, Stage.TRANSFORM)
+
+
+def normalize_enricher(slot: Slot, registry: ComponentRegistry) -> Slot:
+    return normalize_slot(slot, registry, Stage.ENRICHER)
 
 
 def list_recipes(recipes_dir: Path) -> list[PipelineConfig]:

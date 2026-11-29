@@ -5,16 +5,16 @@ from __future__ import annotations
 import io
 from typing import Any, TypedDict
 
-import anyio
 import numpy as np
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.components.base import Chunker, Embedder, VectorStore
+from app.components.base import Embedder, VectorStore
 from app.core.config import IngestConfig
 from app.core.documents import Chunk, ParsedDocument
 from app.core.events import EventType
 from app.pipelines.bridge import emit, emit_metric, stage
+from app.pipelines.chunking import chunk_document
 from app.pipelines.deps import IngestKeys, PipelineDeps
 from app.pipelines.parsing import parse_document
 from app.pipelines.summaries import chunk_summary, embed_summary, parse_summary
@@ -42,10 +42,6 @@ async def load_parsed(deps: PipelineDeps, key: str) -> ParsedDocument:
     return ParsedDocument.model_validate(await deps.artifacts.get_json(key))
 
 
-async def load_chunks(deps: PipelineDeps, key: str) -> list[Chunk]:
-    return [Chunk.model_validate(c) for c in await deps.artifacts.get_json(key)]
-
-
 def build_ingest_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, Any]:
     async def parse(state: IngestState) -> dict[str, Any]:
         cfg, keys = _config(state), state["keys"]
@@ -71,26 +67,26 @@ def build_ingest_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, 
 
     async def chunk(state: IngestState) -> dict[str, Any]:
         cfg, keys = _config(state), state["keys"]
-        async with stage("chunk", component=cfg.chunker.id) as timer:
-            if await deps.artifacts.exists(keys.chunk):
-                chunks = await load_chunks(deps, keys.chunk)
-                timer.cached = True
-            else:
-                chunker = deps.create(cfg.chunker, Chunker)
-                chunks = await anyio.to_thread.run_sync(chunker.chunk, state["parsed"])
-                await deps.artifacts.put_json(
-                    key=keys.chunk,
-                    kind="chunks",
-                    payload=chunks,
-                    component_id=cfg.chunker.id,
-                    upstream_key=keys.parsed,
-                    params=cfg.chunker.params,
-                    meta={"count": len(chunks)},
-                )
+        async with stage(
+            "chunk", component=cfg.chunker.id, enrichers=[e.id for e in cfg.enrichers]
+        ) as timer:
+            outcome = await chunk_document(
+                deps,
+                parsed=state["parsed"],
+                parsed_key=keys.parsed,
+                chunker_slot=cfg.chunker,
+                enrichers=cfg.enrichers,
+            )
+            chunks = outcome.chunks
+            timer.cached = outcome.cached
             emit(
                 EventType.STAGE_ARTIFACT,
                 "chunk",
-                chunk_summary(chunks, keys.chunk, timer.cached, cfg.chunker.id),
+                {
+                    **chunk_summary(chunks, keys.chunked, timer.cached, cfg.chunker.id),
+                    "enrichers": [e.id for e in cfg.enrichers],
+                    "steps": outcome.steps,
+                },
             )
             emit_metric("chunk", "chunks", len(chunks))
         return {"chunks": chunks}
@@ -138,7 +134,7 @@ def build_ingest_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, 
                     filename="vectors.npy",
                     data=buffer.getvalue(),
                     component_id=cfg.embedder.id,
-                    upstream_key=keys.chunk,
+                    upstream_key=keys.chunked,
                     params=cfg.embedder.params,
                     meta={"count": len(chunks), "dims": info.dims, "model": info.model},
                 )

@@ -15,8 +15,9 @@ from app.core.config import (
 )
 from app.eval.goldsets import GoldItem, load_goldsets
 from app.pipelines.bridge import run_graph
+from app.pipelines.chunking import load_chunks
 from app.pipelines.deps import PipelineDeps, ingest_keys
-from app.pipelines.ingest import build_ingest_graph, load_chunks, load_parsed
+from app.pipelines.ingest import build_ingest_graph, load_parsed
 from app.pipelines.query import build_query_graph
 from app.runs.manager import RunContext
 from app.services.documents import IngestSummary
@@ -118,6 +119,7 @@ def ingest_handler(deps: PipelineDeps) -> Any:
                 "parse": keys.parse,
                 "parsed": keys.parsed,
                 "chunk": keys.chunk,
+                "chunked": keys.chunked,
                 "embed": keys.embed,
                 "index": keys.index,
             },
@@ -140,7 +142,7 @@ def query_handler(deps: PipelineDeps) -> Any:
         gold = find_gold_item(deps, document.sample_id, ctx.params.get("gold_item_id"), question)
         # Parsed text and chunks are only needed to trace evidence for golden questions.
         parsed = await load_parsed(deps, keys.parsed) if gold else None
-        chunks = await load_chunks(deps, keys.chunk) if gold else None
+        chunks = await load_chunks(deps, keys.chunked) if gold else None
         final = await run_graph(
             build_query_graph(deps),
             {

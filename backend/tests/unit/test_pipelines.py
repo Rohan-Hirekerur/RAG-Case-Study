@@ -182,3 +182,36 @@ def test_normalize_config_fills_defaults_and_checks_stages() -> None:
     bad.ingest.parser = Slot(id="chunker.recursive")
     with pytest.raises(ValueError, match="needs a parser"):
         normalize_config(bad, registry)
+
+
+async def test_ingest_applies_enrichers_and_chains_their_cache_keys(
+    deps: FakeDeps, db: Database
+) -> None:
+    import shutil
+
+    from app.pipelines.chunking import load_chunks
+    from app.pipelines.deps import ingest_keys
+    from app.services.workspaces import WorkspaceService
+
+    await WorkspaceService(db).ensure_default()
+    deps.settings.recipes_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(
+        Path(__file__).parents[3] / "recipes" / "structured.yaml", deps.settings.recipes_dir
+    )
+    doc_id = await _import_finance(deps)
+    validate_ingest, _ = make_validators(deps)
+    params = validate_ingest({"document_id": doc_id, "recipe": "structured"})
+    params["config"]["ingest"]["chunker"]["params"]["tokenizer"] = "gemini"  # no download
+
+    recorder = Recorder(params)
+    result = await ingest_handler(deps)(recorder)
+    config = PipelineConfig.model_validate(params["config"])
+    info = await deps.documents.get(doc_id)
+    keys = ingest_keys(deps, info.sha256, config.ingest)
+    assert keys.enrich and keys.chunked == keys.enrich[-1] == result["keys"]["chunked"]
+    chunks = await load_chunks(deps, keys.chunked)
+    table = next(c for c in chunks if "Cloud Services | 412.6" in c.text)
+    assert table.embed_text.startswith("Halcyon Ridge Industries plc > Segment performance")
+    assert not table.text.startswith("Halcyon")  # the LLM text is unchanged
+    steps = recorder.of("stage.artifact", "chunk")[0]["steps"]
+    assert [s["component"] for s in steps] == ["chunker.structure", "enricher.breadcrumb"]
