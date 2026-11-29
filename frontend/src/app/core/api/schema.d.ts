@@ -224,6 +224,164 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Documents */
+    get: operations['list_documents_api_documents_get'];
+    put?: never;
+    /** Upload Document */
+    post: operations['upload_document_api_documents_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/documents/{document_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Document */
+    get: operations['get_document_api_documents__document_id__get'];
+    put?: never;
+    post?: never;
+    /** Delete Document */
+    delete: operations['delete_document_api_documents__document_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/documents/{document_id}/file': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Document File */
+    get: operations['document_file_api_documents__document_id__file_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/samples': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Samples */
+    get: operations['list_samples_api_samples_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/samples/{sample_id}/import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Import Sample */
+    post: operations['import_sample_api_samples__sample_id__import_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/goldsets/{goldset_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Goldset */
+    get: operations['get_goldset_api_goldsets__goldset_id__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/recipes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Recipes */
+    get: operations['get_recipes_api_recipes_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/recipes/{name}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Recipe */
+    get: operations['get_recipe_api_recipes__name__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/artifacts/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Artifact
+     * @description A stored JSON stage output. List payloads (such as chunks) can be paged.
+     */
+    get: operations['get_artifact_api_artifacts__key__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/workspaces': {
     parameters: {
       query?: never;
@@ -300,12 +458,68 @@ export interface components {
       /** Checks */
       checks: components['schemas']['DependencyCheck'][];
     };
+    /** ArtifactPage */
+    ArtifactPage: {
+      ref: components['schemas']['ArtifactRef'];
+      /** Total */
+      total?: number | null;
+      /**
+       * Offset
+       * @default 0
+       */
+      offset: number;
+      /** Limit */
+      limit?: number | null;
+      /** Data */
+      data: unknown;
+    };
+    /** ArtifactRef */
+    ArtifactRef: {
+      /** Key */
+      key: string;
+      /** Kind */
+      kind: string;
+      /** Component Id */
+      component_id: string | null;
+      /** Upstream Key */
+      upstream_key: string | null;
+      /** Params */
+      params: {
+        [key: string]: unknown;
+      };
+      /** Path */
+      path: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Meta */
+      meta: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** Availability */
     Availability: {
       /** Available */
       available: boolean;
       /** Reasons */
       reasons?: string[];
+    };
+    /** Body_upload_document_api_documents_post */
+    Body_upload_document_api_documents_post: {
+      /**
+       * File
+       * @description A PDF file
+       */
+      file: string;
+      /**
+       * Workspace Id
+       * @default ws_default
+       */
+      workspace_id: string;
     };
     /** CancelResult */
     CancelResult: {
@@ -418,6 +632,34 @@ export interface components {
       /** Latency Ms */
       latency_ms?: number | null;
     };
+    /** DocumentInfo */
+    DocumentInfo: {
+      /** Id */
+      id: string;
+      /** Workspace Id */
+      workspace_id: string;
+      /** Filename */
+      filename: string;
+      /** Content Type */
+      content_type: string;
+      /** Sha256 */
+      sha256: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Page Count */
+      page_count: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Sample Id
+       * @description Golden set id for bundled samples
+       */
+      sample_id?: string | null;
+      last_ingest?: components['schemas']['IngestSummary'] | null;
+    };
     /**
      * Egress
      * @description Whether using the component sends document or query text off this machine.
@@ -442,6 +684,54 @@ export interface components {
       | 'guard.decision'
       | 'provider.rate_limited'
       | 'log';
+    /** GoldItem */
+    GoldItem: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: 'factoid' | 'table' | 'multi_hop' | 'unanswerable' | 'global';
+      /** Reference Answer */
+      reference_answer: string;
+      /**
+       * Evidence
+       * @description Quotes, as a reader sees them, that answer it
+       */
+      evidence?: string[];
+      /**
+       * Key Facts
+       * @description Short facts a correct answer must contain
+       */
+      key_facts?: string[];
+      /** Page */
+      page?: number | null;
+      /**
+       * Trap
+       * @description Why a naive pipeline is expected to fail
+       */
+      trap?: string | null;
+    };
+    /** GoldSet */
+    GoldSet: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Domain */
+      domain: string;
+      /** Document */
+      document: string;
+      /** Description */
+      description: string;
+      /** Traps */
+      traps?: string[];
+      /** Items */
+      items: components['schemas']['GoldItem'][];
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -451,6 +741,55 @@ export interface components {
     HealthResponse: {
       /** Status */
       status: string;
+    };
+    /** IngestConfig */
+    IngestConfig: {
+      /**
+       * @default {
+       *       "id": "parser.pypdf",
+       *       "params": {}
+       *     }
+       */
+      parser: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "chunker.recursive",
+       *       "params": {}
+       *     }
+       */
+      chunker: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "embedder.fastembed",
+       *       "params": {}
+       *     }
+       */
+      embedder: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "vector_store.chroma",
+       *       "params": {}
+       *     }
+       */
+      store: components['schemas']['Slot'];
+    };
+    /** IngestSummary */
+    IngestSummary: {
+      /** Run Id */
+      run_id?: string | null;
+      /** Index Key */
+      index_key: string;
+      /** Collection */
+      collection: string;
+      /** Chunks */
+      chunks: number;
+      /** Recipe */
+      recipe: string;
+      /**
+       * Finished At
+       * Format: date-time
+       */
+      finished_at: string;
     };
     /**
      * LatencyClass
@@ -487,6 +826,67 @@ export interface components {
        * @description True if the provider lists it now, False if not, None if unknown
        */
       available?: boolean | null;
+    };
+    /** PipelineConfig */
+    PipelineConfig: {
+      /**
+       * Name
+       * @default naive
+       */
+      name: string;
+      /**
+       * Title
+       * @default Naive RAG
+       */
+      title: string;
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      /**
+       * @default {
+       *       "parser": {
+       *         "id": "parser.pypdf",
+       *         "params": {}
+       *       },
+       *       "chunker": {
+       *         "id": "chunker.recursive",
+       *         "params": {}
+       *       },
+       *       "embedder": {
+       *         "id": "embedder.fastembed",
+       *         "params": {}
+       *       },
+       *       "store": {
+       *         "id": "vector_store.chroma",
+       *         "params": {}
+       *       }
+       *     }
+       */
+      ingest: components['schemas']['IngestConfig'];
+      /**
+       * @default {
+       *       "rag_type": "naive",
+       *       "retriever": {
+       *         "id": "retriever.dense",
+       *         "params": {}
+       *       },
+       *       "context": {
+       *         "id": "context_builder.simple",
+       *         "params": {}
+       *       },
+       *       "generator": {
+       *         "id": "generator.llm",
+       *         "params": {}
+       *       },
+       *       "citation": {
+       *         "id": "citation.inline",
+       *         "params": {}
+       *       }
+       *     }
+       */
+      query: components['schemas']['QueryConfig'];
     };
     /** ProviderLimits */
     ProviderLimits: {
@@ -579,6 +979,43 @@ export interface components {
       output_tokens?: number | null;
       /** Error */
       error?: string | null;
+    };
+    /** QueryConfig */
+    QueryConfig: {
+      /**
+       * Rag Type
+       * @default naive
+       * @constant
+       */
+      rag_type: 'naive';
+      /**
+       * @default {
+       *       "id": "retriever.dense",
+       *       "params": {}
+       *     }
+       */
+      retriever: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "context_builder.simple",
+       *       "params": {}
+       *     }
+       */
+      context: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "generator.llm",
+       *       "params": {}
+       *     }
+       */
+      generator: components['schemas']['Slot'];
+      /**
+       * @default {
+       *       "id": "citation.inline",
+       *       "params": {}
+       *     }
+       */
+      citation: components['schemas']['Slot'];
     };
     /** Requirements */
     Requirements: {
@@ -674,6 +1111,36 @@ export interface components {
      * @enum {string}
      */
     RunStatus: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+    /** SampleInfo */
+    SampleInfo: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Domain */
+      domain: string;
+      /** Description */
+      description: string;
+      /** Document */
+      document: string;
+      /** Traps */
+      traps: string[];
+      /** Question Count */
+      question_count: number;
+      /** Available */
+      available: boolean;
+      /** Document Id */
+      document_id?: string | null;
+    };
+    /** Slot */
+    Slot: {
+      /** Id */
+      id: string;
+      /** Params */
+      params?: {
+        [key: string]: unknown;
+      };
+    };
     /**
      * Stage
      * @description Component types. The UI's 12 lab stages map onto one or more of these.
@@ -1139,6 +1606,341 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['RunEvent'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_documents_api_documents_get: {
+    parameters: {
+      query?: {
+        workspace_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DocumentInfo'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  upload_document_api_documents_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['Body_upload_document_api_documents_post'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DocumentInfo'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_document_api_documents__document_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DocumentInfo'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_document_api_documents__document_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  document_file_api_documents__document_id__file_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/pdf': unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_samples_api_samples_get: {
+    parameters: {
+      query?: {
+        workspace_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SampleInfo'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  import_sample_api_samples__sample_id__import_post: {
+    parameters: {
+      query?: {
+        workspace_id?: string;
+      };
+      header?: never;
+      path: {
+        sample_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DocumentInfo'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_goldset_api_goldsets__goldset_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        goldset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoldSet'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_recipes_api_recipes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PipelineConfig'][];
+        };
+      };
+    };
+  };
+  get_recipe_api_recipes__name__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PipelineConfig'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_artifact_api_artifacts__key__get: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number | null;
+      };
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArtifactPage'];
         };
       };
       /** @description Validation Error */

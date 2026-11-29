@@ -34,7 +34,7 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] Document upload and workspace documents API
 - [x] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, each with a golden set
 - [x] Evaluation skeleton: evidence matcher, Hit@k, MRR
-- [ ] Pipeline Inspector v1: upload → live ingest → ask → one panel per stage with output and timing
+- [x] Pipeline Inspector v1: upload → live ingest → ask → one panel per stage with output and timing
 - [ ] Demo: the naive pipeline gets a table question wrong (this sets up Phase 2)
 
 ### Later phases

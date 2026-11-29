@@ -120,12 +120,15 @@ class HeaderCell:
     rowspan: int = 1
 
 
-class ColumnMajorTable(Flowable):
-    """A table with merged header cells whose text is drawn column by column.
+class OutOfOrderTable(Flowable):
+    """A table with merged header cells whose text is written out of reading order.
 
-    Some report generators write table text in column order. It looks perfect on screen, but a
-    text-layer parser such as pypdf reads it back as one column after another, so each value is
-    separated from its row label. That is the trap this flowable reproduces.
+    A PDF's text layer is simply the order things were drawn. Design and layout tools often draw
+    table cells in layer or edit order, so the page looks perfect while a text-layer parser such
+    as pypdf reads the cells back as a jumble. ``order`` picks the trap: ``"columns"`` writes
+    column by column; ``"layered"`` writes cells in a fixed pseudo-random order. Blank cells draw
+    nothing, so counting positions cannot recover the rows either. Layout-aware parsers (Phase 2)
+    sort text by its coordinates and get the table back.
     """
 
     def __init__(
@@ -136,6 +139,8 @@ class ColumnMajorTable(Flowable):
         col_widths: Sequence[float],
         row_height: float = 16,
         bold_last_row: bool = True,
+        order: Literal["columns", "layered"] = "layered",
+        seed: int = 11,
     ) -> None:
         super().__init__()
         self.headers = list(headers)
@@ -144,6 +149,8 @@ class ColumnMajorTable(Flowable):
         self.col_widths = list(col_widths)
         self.row_height = row_height
         self.bold_last_row = bold_last_row
+        self.order = order
+        self.seed = seed
 
     def wrap(self, avail_width: float, avail_height: float) -> tuple[float, float]:
         rows = self.header_rows + len(self.body)
@@ -175,23 +182,35 @@ class ColumnMajorTable(Flowable):
             y0 = y1 - cell.rowspan * rh
             c.rect(x0, y0, x1 - x0, y1 - y0, stroke=1, fill=0)
 
-        c.setFillColor(colors.black)
-        for col in range(len(self.col_widths)):  # column by column: the trap
+        # (font, x, y, text, align) for every non-blank cell, collected column by column.
+        ops: list[tuple[str, float, float, str, str]] = []
+        for col in range(len(self.col_widths)):
             for cell in (h for h in self.headers if h.col == col):
                 x0, x1 = self._x(cell.col), self._x(cell.col + cell.colspan)
                 y_mid = top - (cell.row + cell.rowspan / 2) * rh
-                c.setFont("Helvetica-Bold", 8.5)
-                c.drawCentredString((x0 + x1) / 2, y_mid - 3, cell.text)
+                ops.append(("Helvetica-Bold", (x0 + x1) / 2, y_mid - 3, cell.text, "centre"))
             for r, row in enumerate(self.body):
                 if not row[col]:
-                    continue  # blank cells draw nothing, exactly like many report generators
+                    continue  # blank cells draw nothing, like most report generators
                 last = r == len(self.body) - 1 and self.bold_last_row
-                c.setFont("Helvetica-Bold" if last else "Helvetica", 8.5)
+                font = "Helvetica-Bold" if last else "Helvetica"
                 y = top - (self.header_rows + r + 0.5) * rh - 3
                 if col == 0:
-                    c.drawString(4, y, row[col])
+                    ops.append((font, 4, y, row[col], "left"))
                 else:
-                    c.drawRightString(self._x(col + 1) - 5, y, row[col])
+                    ops.append((font, self._x(col + 1) - 5, y, row[col], "right"))
+        if self.order == "layered":
+            random.Random(self.seed).shuffle(ops)
+
+        c.setFillColor(colors.black)
+        for font, x, y, text, align in ops:
+            c.setFont(font, 8.5)
+            if align == "centre":
+                c.drawCentredString(x, y, text)
+            elif align == "right":
+                c.drawRightString(x, y, text)
+            else:
+                c.drawString(x, y, text)
 
 
 class ImageFlowable(Flowable):

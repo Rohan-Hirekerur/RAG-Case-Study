@@ -1,7 +1,7 @@
 """Finance sample: a fictional company's annual report full of parsing traps.
 
 Traps: a two-column layout, a segment table with merged header cells and blank cells whose
-text is written column by column, a chart whose numbers exist only as loose labels, footnotes, and a repeated
+text is stored out of reading order, a chart whose numbers exist only as loose labels, footnotes, and a repeated
 running header and footer.
 """
 
@@ -27,7 +27,7 @@ from scripts.samples.common import (
     MARGIN,
     PAGE_H,
     PAGE_W,
-    ColumnMajorTable,
+    OutOfOrderTable,
     GoldItem,
     GoldSet,
     HeaderCell,
@@ -49,6 +49,8 @@ SEGMENTS = [
     ("Consumer Devices", "136.8", "119.0", "6.1%", "5.4%"),
     ("Total", "1,284.6", "1,176.4", "14.2%", "13.0%"),
 ]
+# Chosen so that no Cloud Services value lands next to its label in the text layer.
+TABLE_SEED = 11
 QUARTERS = [("Q1", 298.4), ("Q2", 316.7), ("Q3", 331.2), ("Q4", 338.3)]
 
 
@@ -70,7 +72,7 @@ def _chart() -> Drawing:
     return drawing
 
 
-def _segment_table() -> ColumnMajorTable:
+def _segment_table() -> OutOfOrderTable:
     headers = [
         HeaderCell("Segment", col=0, row=0, rowspan=2),
         HeaderCell("Revenue ($M)", col=1, row=0, colspan=2),
@@ -80,7 +82,7 @@ def _segment_table() -> ColumnMajorTable:
         HeaderCell("FY2025", col=3, row=1),
         HeaderCell("FY2024", col=4, row=1),
     ]
-    return ColumnMajorTable(headers, 2, SEGMENTS, [150, 82, 82, 82, 82])
+    return OutOfOrderTable(headers, 2, SEGMENTS, [150, 82, 82, 82, 82], seed=TABLE_SEED)
 
 
 def build(path: Path) -> None:
@@ -238,7 +240,7 @@ GOLDSET = GoldSet(
         "segment table, a revenue chart, risks and guidance."
     ),
     traps=[
-        "Segment table with merged header cells and blank cells, written column by column",
+        "Segment table with merged and blank cells whose text is stored out of reading order",
         "Two-column narrative pages",
         "Chart values exist only as floating labels",
         "Footnote that changes how a table value should be read",
@@ -264,10 +266,9 @@ GOLDSET = GoldSet(
             key_facts=["18.4%"],
             page=3,
             trap=(
-                "The table's text is stored column by column, so a text-layer parser separates "
-                "18.4% from the 'Cloud Services' label. A blank cell in the 'of which' row shifts "
-                "the margin column, so lining values up by position gives 9.7%; the group margin "
-                "of 14.2% on page 1 is another tempting wrong answer."
+                "The table looks normal, but its cells are stored out of reading order, so a "
+                "text-layer parser returns a jumble in which 18.4% is nowhere near 'Cloud "
+                "Services'. The group margin of 14.2% on page 1 is a tempting wrong answer."
             ),
         ),
         GoldItem(
@@ -278,7 +279,7 @@ GOLDSET = GoldSet(
             evidence=["Industrial Automation 498.3 471.0 15.2% 14.6%"],
             key_facts=["Industrial Automation", "498.3"],
             page=3,
-            trap="Column-by-column table text loses which revenue belongs to which segment.",
+            trap="Out-of-order table text loses which revenue belongs to which segment.",
         ),
         GoldItem(
             id="fin-04",

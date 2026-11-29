@@ -4,15 +4,19 @@ import { Observable } from 'rxjs';
 
 import type {
   AppStatus,
+  ArtifactPage,
   CancelResult,
   ComponentDescription,
   ContentDoc,
+  DocumentInfo,
+  GoldSet,
   ProviderStatus,
   ProviderTestRequest,
   ProviderTestResult,
   RunCreate,
   RunInfo,
   RunKindInfo,
+  SampleInfo,
   WorkspaceInfo,
 } from './types';
 
@@ -71,6 +75,49 @@ export class ApiClient {
 
   workspaces(): Observable<WorkspaceInfo[]> {
     return this.http.get<WorkspaceInfo[]>(`${API_BASE}/workspaces`);
+  }
+
+  documents(): Observable<DocumentInfo[]> {
+    return this.http.get<DocumentInfo[]>(`${API_BASE}/documents`);
+  }
+
+  document(documentId: string): Observable<DocumentInfo> {
+    return this.http.get<DocumentInfo>(`${API_BASE}/documents/${encodeURIComponent(documentId)}`);
+  }
+
+  uploadDocument(file: File): Observable<DocumentInfo> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<DocumentInfo>(`${API_BASE}/documents`, form);
+  }
+
+  deleteDocument(documentId: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE}/documents/${encodeURIComponent(documentId)}`);
+  }
+
+  samples(): Observable<SampleInfo[]> {
+    return this.http.get<SampleInfo[]>(`${API_BASE}/samples`);
+  }
+
+  importSample(sampleId: string): Observable<DocumentInfo> {
+    return this.http.post<DocumentInfo>(
+      `${API_BASE}/samples/${encodeURIComponent(sampleId)}/import`,
+      {},
+    );
+  }
+
+  goldset(goldsetId: string): Observable<GoldSet> {
+    return this.http.get<GoldSet>(`${API_BASE}/goldsets/${encodeURIComponent(goldsetId)}`);
+  }
+
+  artifact(key: string, offset = 0, limit?: number): Observable<ArtifactPage> {
+    const params: Record<string, number> = { offset };
+    if (limit) {
+      params['limit'] = limit;
+    }
+    return this.http.get<ArtifactPage>(`${API_BASE}/artifacts/${encodeURIComponent(key)}`, {
+      params,
+    });
   }
 }
 

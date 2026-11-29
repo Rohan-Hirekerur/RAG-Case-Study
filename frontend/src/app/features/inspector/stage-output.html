@@ -1,0 +1,434 @@
+@let d = detail();
+
+@if (d.status === 'skipped') {
+  <div class="skipped">
+    <mat-icon aria-hidden="true">skip_next</mat-icon>
+    <div>
+      <p>{{ d.skipReason }}</p>
+      @if (d.skipPhase && skippedStage(); as stage) {
+        <a [routerLink]="['/labs', stage.slug]"
+          >Options for this stage arrive in Phase {{ d.skipPhase }}</a
+        >
+      }
+    </div>
+  </div>
+} @else if (d.status === 'pending') {
+  <p class="muted">Not run yet.</p>
+} @else {
+  @switch (d.slug) {
+    @case ('load-parse') {
+      @if (parse(); as p) {
+        <dl class="facts">
+          <div>
+            <dt>Parser</dt>
+            <dd class="mono">{{ p.parser }}</dd>
+          </div>
+          <div>
+            <dt>Pages</dt>
+            <dd>{{ p.page_count }}</dd>
+          </div>
+          <div>
+            <dt>Characters</dt>
+            <dd>{{ p.total_chars | number }}</dd>
+          </div>
+          <div>
+            <dt>Text blocks</dt>
+            <dd>{{ p.element_count }}</dd>
+          </div>
+        </dl>
+        @for (warning of p.warnings; track $index) {
+          <p class="callout callout--warn">
+            <mat-icon aria-hidden="true">warning</mat-icon>{{ warning }}
+          </p>
+        }
+        <p class="hint">
+          This is exactly the text every later stage sees. Compare it with the PDF.
+        </p>
+        @for (page of p.pages; track page.number) {
+          <details class="page" [open]="$first">
+            <summary>
+              Page {{ page.number }} · {{ page.chars | number }} characters
+              @if (!page.has_text_layer) {
+                <span class="badge badge--warn">no text layer</span>
+              }
+            </summary>
+            <pre class="text">{{ page.text }}@if (page.truncated) {…}</pre>
+          </details>
+        }
+      }
+    }
+
+    @case ('chunk') {
+      @if (chunk(); as c) {
+        <dl class="facts">
+          <div>
+            <dt>Chunker</dt>
+            <dd class="mono">{{ c.chunker }}</dd>
+          </div>
+          <div>
+            <dt>Chunks</dt>
+            <dd>{{ c.count }}</dd>
+          </div>
+          <div>
+            <dt>Size (chars)</dt>
+            <dd>{{ c.stats.min }}–{{ c.stats.max }}, mean {{ c.stats.mean }}</dd>
+          </div>
+        </dl>
+        <figure class="histogram" aria-label="Chunk size histogram">
+          @for (bin of sizeBins(); track bin.label) {
+            <div class="histogram__bar" [title]="bin.label + ' chars: ' + bin.count">
+              <span [style.height.%]="(bin.count / maxBin()) * 100"></span>
+            </div>
+          }
+          <figcaption>Chunk sizes in characters (0 to {{ c.stats.max }})</figcaption>
+        </figure>
+        <ol class="chunks">
+          @for (item of c.chunks; track item.id) {
+            <li class="chunk">
+              <header>
+                <span class="mono">#{{ item.index }}</span>
+                <span>{{ pages(item.pages) }}</span>
+                <span>{{ item.chars }} chars · ~{{ item.tokens }} tokens</span>
+              </header>
+              <pre class="text">{{ item.text }}@if (item.truncated) {…}</pre>
+            </li>
+          }
+        </ol>
+        @if (c.count > c.preview_count) {
+          <p class="muted">Showing the first {{ c.preview_count }} of {{ c.count }} chunks.</p>
+        }
+      }
+    }
+
+    @case ('embed') {
+      @if (embed(); as e) {
+        <dl class="facts">
+          <div>
+            <dt>Model</dt>
+            <dd class="mono">{{ e.model }}</dd>
+          </div>
+          <div>
+            <dt>Dimensions</dt>
+            <dd>{{ e.dims }}</dd>
+          </div>
+          <div>
+            <dt>Vectors</dt>
+            <dd>{{ e.count }} ({{ e.computed }} computed, {{ e.from_cache }} from cache)</dd>
+          </div>
+          <div>
+            <dt>Storage</dt>
+            <dd>
+              {{ e.bytes_per_vector }} bytes each ·
+              {{ (e.bytes_per_vector * e.count) / 1024 | number: '1.0-1' }} KB
+            </dd>
+          </div>
+          <div>
+            <dt>Input limit</dt>
+            <dd>{{ e.max_tokens ?? '–' }} tokens</dd>
+          </div>
+        </dl>
+        @if (e.over_token_limit.length) {
+          <p class="callout callout--warn">
+            <mat-icon aria-hidden="true">content_cut</mat-icon>
+            {{ e.over_token_limit.length }} chunk(s) are longer than the model's input limit; the
+            end of each was silently cut off before embedding.
+          </p>
+        }
+        <p class="hint">
+          First values of chunk #0's vector. Retrieval compares these numbers, never the words.
+        </p>
+        <code class="vector">[{{ e.sample_vector.join(', ') }}, …]</code>
+        @if (e.query_prefix) {
+          <p class="hint">
+            Queries get this instruction prefix (documents do not):
+            <q class="mono">{{ e.query_prefix }}</q>
+          </p>
+        }
+      }
+    }
+
+    @case ('index') {
+      @if (index(); as i) {
+        <dl class="facts">
+          <div>
+            <dt>Store</dt>
+            <dd class="mono">{{ i.store }}</dd>
+          </div>
+          <div>
+            <dt>Collection</dt>
+            <dd class="mono">{{ i.collection }}</dd>
+          </div>
+          <div>
+            <dt>Vectors</dt>
+            <dd>{{ i.count }}</dd>
+          </div>
+          <div>
+            <dt>Distance</dt>
+            <dd>{{ i.params['space'] }}</dd>
+          </div>
+        </dl>
+        <p class="hint">
+          The collection name is derived from every upstream setting, so changing the parser,
+          chunker or embedder builds a new index instead of mixing incompatible vectors.
+        </p>
+      }
+    }
+
+    @case ('retrieve') {
+      @if (retrieve(); as r) {
+        <dl class="facts">
+          <div>
+            <dt>Retriever</dt>
+            <dd class="mono">{{ r.retriever }}</dd>
+          </div>
+          <div>
+            <dt>Top k</dt>
+            <dd>{{ r.params['top_k'] }}</dd>
+          </div>
+          <div>
+            <dt>Query embedding</dt>
+            <dd>{{ formatMs(r.embed_ms) }}</dd>
+          </div>
+          <div>
+            <dt>Vector search</dt>
+            <dd>{{ formatMs(r.search_ms) }}</dd>
+          </div>
+        </dl>
+        <p class="hint">
+          What was embedded: <q class="mono">{{ r.query_text }}</q>
+        </p>
+        <ol class="hits">
+          @for (hit of r.hits; track hit.chunk_id) {
+            <li class="hit" [attr.data-relevant]="hit.relevant ?? null">
+              <header>
+                <span class="rank">#{{ hit.rank }}</span>
+                <span class="score" [title]="'Similarity ' + hit.score">
+                  <span [style.width.%]="scoreWidth(hit.score)"></span>
+                </span>
+                <span class="mono">{{ hit.score | number: '1.3-3' }}</span>
+                <span>{{ pages(hit.pages) }}</span>
+                @if (r.judged) {
+                  @if (hit.relevant) {
+                    <span class="badge badge--ok">contains the evidence</span>
+                  } @else {
+                    <span class="badge">no evidence</span>
+                  }
+                }
+              </header>
+              <pre class="text">{{ hit.text }}</pre>
+            </li>
+          }
+        </ol>
+      }
+    }
+
+    @case ('context') {
+      @if (context(); as c) {
+        <div
+          class="budget"
+          role="img"
+          [attr.aria-label]="c.tokens + ' of ' + c.budget + ' tokens used'"
+        >
+          <span [style.width.%]="(c.tokens / c.budget) * 100"></span>
+        </div>
+        <p class="hint">
+          ~{{ c.tokens }} of {{ c.budget }} tokens of sources · {{ c.items.length }} source(s)
+          @if (c.dropped.length) {
+            · {{ c.dropped.length }} dropped for budget
+          }
+          · whole prompt ~{{ c.prompt_tokens_estimate }} tokens
+        </p>
+        <ol class="sources">
+          @for (item of c.items; track item.number) {
+            <li [class.selected]="selectedSource() === item.number" [id]="'source-' + item.number">
+              <header>
+                <span class="cite">[{{ item.number }}]</span> {{ pages(item.pages) }} · ~{{
+                  item.tokens
+                }}
+                tokens
+              </header>
+              <pre class="text">{{ item.text }}</pre>
+            </li>
+          }
+        </ol>
+        <details class="prompt">
+          <summary>Final prompt sent to the model</summary>
+          @for (message of c.messages; track $index) {
+            <h4>{{ message.role === 'human' ? 'User' : 'System' }}</h4>
+            <pre class="text">{{ message.content }}</pre>
+          }
+        </details>
+      }
+    }
+
+    @case ('generate') {
+      @let g = generate();
+      <dl class="facts">
+        <div>
+          <dt>Model</dt>
+          <dd class="mono">{{ g?.model ?? d.startedData['model'] }}</dd>
+        </div>
+        <div>
+          <dt>Provider</dt>
+          <dd>{{ g?.provider_name ?? d.startedData['provider'] }}</dd>
+        </div>
+        <div>
+          <dt>Data</dt>
+          <dd>
+            @if ((g?.egress ?? d.startedData['egress']) === 'local') {
+              <span class="badge badge--ok">stays on this machine</span>
+            } @else {
+              <span class="badge badge--warn">sent to a cloud API</span>
+            }
+          </dd>
+        </div>
+        @if (g) {
+          <div>
+            <dt>Time to first token</dt>
+            <dd>{{ formatMs(g.ttft_ms) || '–' }}</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>{{ formatMs(g.latency_ms) }}</dd>
+          </div>
+          <div>
+            <dt>Tokens in / out</dt>
+            <dd>{{ g.input_tokens ?? '?' }} / {{ g.output_tokens ?? '?' }}</dd>
+          </div>
+        }
+      </dl>
+      @if (g?.cached) {
+        <p class="callout">
+          <mat-icon aria-hidden="true">bolt</mat-icon>Served from the response cache (same prompt,
+          temperature 0): no model call, no quota used.
+        </p>
+      }
+      <p class="answer" aria-live="polite">
+        {{ answer() }}
+        @if (d.status === 'running') {
+          <span class="caret" aria-hidden="true"></span>
+        }
+      </p>
+      @if (d.status === 'running' && !answer()) {
+        <p class="muted">
+          Waiting for the first token… a local CPU model can take a minute or more to read the
+          prompt.
+        </p>
+      }
+    }
+
+    @case ('cite') {
+      @if (cite(); as c) {
+        <p class="answer">
+          @for (segment of segments(); track $index) {
+            @if (segment.kind === 'text') {
+              {{ segment.text }}
+            } @else {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--invalid]="!validNumbers().has(segment.number)"
+                (click)="selectSource.emit(segment.number)"
+                [title]="
+                  validNumbers().has(segment.number)
+                    ? 'Show source ' + segment.number
+                    : 'Source ' + segment.number + ' was not in the prompt'
+                "
+              >
+                {{ segment.number }}
+              </button>
+            }
+          }
+        </p>
+        <dl class="facts">
+          <div>
+            <dt>Sentences with a citation</dt>
+            <dd>{{ c.cited_sentences }} of {{ c.sentences }} ({{ c.coverage | percent }})</dd>
+          </div>
+          <div>
+            <dt>Invalid markers</dt>
+            <dd>{{ c.invalid_numbers.length ? c.invalid_numbers.join(', ') : 'none' }}</dd>
+          </div>
+          <div>
+            <dt>Abstained</dt>
+            <dd>{{ c.abstained ? 'yes' : 'no' }}</dd>
+          </div>
+        </dl>
+        <p class="hint">
+          A valid marker only proves the source was in the prompt, not that it supports the claim.
+          Click a number to see the source.
+        </p>
+      }
+    }
+
+    @case ('evaluate') {
+      @if (evaluate(); as e) {
+        <div class="metrics">
+          <div class="metric" [attr.data-good]="e.hit_at_k === 1">
+            <span class="metric__value">{{ percent(e.hit_at_k) }}</span>
+            <span class="metric__label">Hit&#64;{{ e.k }}</span>
+          </div>
+          <div class="metric" [attr.data-good]="(e.mrr ?? 0) >= 0.5">
+            <span class="metric__value">{{
+              e.mrr === null ? '–' : (e.mrr | number: '1.2-2')
+            }}</span>
+            <span class="metric__label">MRR</span>
+          </div>
+          <div class="metric" [attr.data-good]="e.key_fact_recall === 1">
+            <span class="metric__value">{{ percent(e.key_fact_recall) }}</span>
+            <span class="metric__label">Key facts in answer</span>
+          </div>
+        </div>
+
+        @if (e.funnel.length) {
+          <h4>Where the evidence survived</h4>
+          <ol class="funnel">
+            @for (step of e.funnel; track step.stage) {
+              <li
+                [attr.data-state]="
+                  step.found === step.total ? 'kept' : step.found ? 'partial' : 'lost'
+                "
+              >
+                <span class="funnel__count">{{ step.found }}/{{ step.total }}</span>
+                <span>{{ stageTitle(step.stage) }}</span>
+                <span class="muted">{{ step.label }}</span>
+              </li>
+            }
+          </ol>
+        }
+        @if (lostStage(); as stage) {
+          <p class="callout callout--error lost">
+            <mat-icon aria-hidden="true">troubleshoot</mat-icon>
+            <span>
+              The evidence was first lost at <strong>{{ stage.number }}. {{ stage.title }}</strong
+              >. Everything after it was working with incomplete information.
+              <a [routerLink]="['/labs', stage.slug]">Open the {{ stage.title }} lab</a>
+            </span>
+          </p>
+        }
+
+        <h4>
+          Golden answer <span class="badge">{{ e.gold_item.type }}</span>
+        </h4>
+        <p>{{ e.gold_item.reference_answer }}</p>
+        @if (e.gold_item.evidence.length) {
+          <p class="hint">Evidence the document contains (page {{ e.gold_item.page }}):</p>
+          <ul class="evidence">
+            @for (quote of e.gold_item.evidence; track $index) {
+              <li class="mono">{{ quote }}</li>
+            }
+          </ul>
+        }
+        @if (e.gold_item.trap) {
+          <p class="callout">
+            <mat-icon aria-hidden="true">lightbulb</mat-icon>{{ e.gold_item.trap }}
+          </p>
+        }
+      }
+    }
+
+    @default {
+      <p class="muted">Done.</p>
+    }
+  }
+}

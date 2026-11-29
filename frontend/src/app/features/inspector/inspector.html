@@ -1,0 +1,243 @@
+<header class="page-header">
+  <div>
+    <h1>Pipeline Inspector</h1>
+    <p>
+      A step-through debugger for RAG: one document, one question, and what every stage produced
+      along the way. This is the naive pipeline; later phases let you swap each stage.
+    </p>
+  </div>
+</header>
+
+@if (busyMessage(); as message) {
+  <mat-progress-bar mode="indeterminate" [attr.aria-label]="message" />
+}
+@if (error(); as message) {
+  <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+}
+
+<div class="steps">
+  <!-- 1. Document -->
+  <section class="surface-card step" aria-labelledby="step-doc">
+    <h2 id="step-doc"><span class="step__n">1</span> Choose a document</h2>
+    <div class="samples">
+      @for (sample of samples.value() ?? []; track sample.id) {
+        <article class="sample" [class.sample--active]="selected()?.sample_id === sample.id">
+          <h3>{{ sample.title }}</h3>
+          <p class="muted">{{ sample.description }}</p>
+          <p class="traps" [matTooltip]="sample.traps.join(' · ')">
+            <mat-icon aria-hidden="true">bug_report</mat-icon>{{ sample.traps.length }} built-in
+            traps · {{ sample.question_count }} golden questions
+          </p>
+          @if (sample.document_id) {
+            <button mat-stroked-button type="button" (click)="useSample(sample)">Select</button>
+          } @else {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="!sample.available"
+              (click)="useSample(sample)"
+            >
+              Use sample
+            </button>
+          }
+        </article>
+      } @empty {
+        <p class="muted">
+          No samples yet. Run
+          <code>docker compose exec api python -m scripts.generate_samples</code>.
+        </p>
+      }
+    </div>
+
+    <div class="docs-header">
+      <h3>Your documents</h3>
+      <input #file type="file" accept="application/pdf,.pdf" hidden (change)="upload($event)" />
+      <button mat-stroked-button type="button" (click)="file.click()">
+        <mat-icon>upload_file</mat-icon> Upload PDF
+      </button>
+    </div>
+    <ul class="docs" role="listbox" aria-label="Documents">
+      @for (doc of documents.value() ?? []; track doc.id) {
+        <li
+          role="option"
+          tabindex="0"
+          [attr.aria-selected]="doc.id === selectedId()"
+          [class.selected]="doc.id === selectedId()"
+          (click)="selectDocument(doc)"
+          (keydown.enter)="selectDocument(doc)"
+        >
+          <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+          <span class="docs__name">{{ doc.filename }}</span>
+          <span class="muted">{{ doc.page_count }} pages · {{ sizeLabel(doc.size_bytes) }}</span>
+          @if (doc.last_ingest) {
+            <span class="badge badge--ok">ingested · {{ doc.last_ingest.chunks }} chunks</span>
+          }
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'Remove ' + doc.filename"
+            (click)="remove(doc, $event)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </li>
+      } @empty {
+        <li class="muted empty">Pick a sample above or upload a PDF.</li>
+      }
+    </ul>
+  </section>
+
+  <!-- 2. Ingest -->
+  <section
+    class="surface-card step"
+    aria-labelledby="step-ingest"
+    [class.step--disabled]="!selected()"
+  >
+    <h2 id="step-ingest"><span class="step__n">2</span> Ingest it</h2>
+    <p class="muted">
+      Parse → chunk → embed → index, with the naive recipe: pypdf, 800-character recursive chunks,
+      local bge-small embeddings, Chroma. Each stage is cached, so running it again is instant.
+    </p>
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!selected() || ingesting()"
+        (click)="ingest()"
+      >
+        <mat-icon>play_arrow</mat-icon> {{ ingested() ? 'Ingest again' : 'Ingest' }}
+      </button>
+      @if (ingesting()) {
+        <span class="muted">Ingesting…</span>
+      } @else if (totals().ingest) {
+        <span class="muted">Ingest stages took {{ formatMs(totals().ingest) }}</span>
+      }
+    </div>
+  </section>
+
+  <!-- 3. Ask -->
+  <section
+    class="surface-card step"
+    aria-labelledby="step-ask"
+    [class.step--disabled]="!ingested()"
+  >
+    <h2 id="step-ask"><span class="step__n">3</span> Ask a question</h2>
+    @if (goldItems().length) {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Golden question (scored automatically)</mat-label>
+        <mat-select [value]="goldItemId()" (valueChange)="pickGold($event)">
+          <mat-option [value]="null">Type my own question</mat-option>
+          @for (item of goldItems(); track item.id) {
+            <mat-option [value]="item.id">
+              <span class="gold-type">{{ typeLabels[item.type] }}</span> {{ item.question }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Question</mat-label>
+      <textarea
+        matInput
+        rows="2"
+        maxlength="2000"
+        [ngModel]="question()"
+        (ngModelChange)="question.set($event)"
+        (keydown.control.enter)="ask()"
+        (keydown.meta.enter)="ask()"
+      ></textarea>
+    </mat-form-field>
+    <div class="model-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Provider</mat-label>
+        <mat-select [value]="provider()" (valueChange)="setProvider($event)">
+          <mat-option value="auto">Auto (free cloud tier, else local)</mat-option>
+          @for (p of chatProviders(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Model</mat-label>
+        <mat-select
+          [value]="model()"
+          (valueChange)="model.set($event)"
+          [disabled]="provider() === 'auto'"
+        >
+          <mat-option value="">Provider default</mat-option>
+          @for (m of models(); track m.id) {
+            <mat-option [value]="m.id">{{ m.id }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!ingested() || !question().trim() || asking()"
+        (click)="ask()"
+      >
+        <mat-icon>send</mat-icon> Ask
+      </button>
+      @if (asking()) {
+        <span class="muted">Answering…</span>
+      } @else if (totals().query) {
+        <span class="muted">Query stages took {{ formatMs(totals().query) }}</span>
+      }
+    </div>
+  </section>
+</div>
+
+<h2 class="pipeline-title">What each stage produced</h2>
+<mat-accordion multi class="pipeline">
+  @for (row of rows(); track row.stage.slug) {
+    <mat-expansion-panel
+      [expanded]="openPanels().has(row.stage.slug)"
+      (opened)="togglePanel(row.stage.slug, true)"
+      (closed)="togglePanel(row.stage.slug, false)"
+      [attr.data-stage]="row.stage.slug"
+      [attr.data-status]="row.detail.status"
+      [class]="'group--' + row.stage.group"
+    >
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="status" [attr.data-status]="row.detail.status" aria-hidden="true">
+            {{ statusIcon(row.detail) }}
+          </mat-icon>
+          <span class="stage-name">{{ row.stage.number }}. {{ row.stage.title }}</span>
+        </mat-panel-title>
+        <mat-panel-description>
+          @switch (row.detail.status) {
+            @case ('skipped') {
+              <span>skipped</span>
+            }
+            @case ('pending') {
+              <span></span>
+            }
+            @default {
+              @if (row.detail.cached) {
+                <span class="badge">cached</span>
+              }
+              <span>{{ formatMs(row.detail.durationMs) }}</span>
+            }
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      @if (row.detail.status === 'running' && row.detail.progress; as progress) {
+        <mat-progress-bar
+          mode="determinate"
+          [value]="(progress.current / (progress.total || 1)) * 100"
+        />
+      } @else if (row.detail.status === 'running') {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      <app-stage-output
+        [detail]="row.detail"
+        [streamedAnswer]="queryView().answer"
+        [selectedSource]="selectedSource()"
+        (selectSource)="showSource($event)"
+      />
+    </mat-expansion-panel>
+  }
+</mat-accordion>
