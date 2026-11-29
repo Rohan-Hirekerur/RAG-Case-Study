@@ -13,14 +13,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from app.api import routes_misc, routes_providers, routes_registry, routes_runs, routes_status
+from app.api import (
+    routes_documents,
+    routes_misc,
+    routes_providers,
+    routes_registry,
+    routes_runs,
+    routes_status,
+)
 from app.api.deps import Services
+from app.core.config import InvalidConfigError, RecipeNotFoundError
+from app.eval.goldsets import GoldSetNotFoundError
 from app.llm.cache import EmbeddingCache, ResponseCache, SqliteCache
 from app.llm.catalog import ProviderCatalog, UnknownProviderError
+from app.llm.gateway import LLMGateway
 from app.llm.rate_limit import ProviderRateLimiter
 from app.llm.service import ProviderService
 from app.llm.usage import UsageStore
 from app.logging_config import configure_logging
+from app.pipelines.deps import PipelineDeps
 from app.registry import UnknownComponentError, registry
 from app.runs.event_bus import EventBus
 from app.runs.handlers import default_handlers
@@ -31,6 +42,7 @@ from app.runs.manager import (
     validation_errors,
 )
 from app.services.content import ContentNotFoundError, ContentService
+from app.services.documents import DocumentNotFoundError, DocumentService, InvalidUploadError
 from app.services.workspaces import WorkspaceService
 from app.settings import Settings, get_settings
 from app.storage.artifacts import ArtifactNotFoundError, ArtifactStore
@@ -59,7 +71,23 @@ def _lifespan(
         registry.discover("app.components")
         catalog = ProviderCatalog.load(settings.provider_catalog_path)
         usage = UsageStore(db)
-        runs = RunManager(db, bus, default_handlers(), max_concurrent=settings.max_concurrent_runs)
+        limiter = ProviderRateLimiter(catalog, usage)
+        response_cache = ResponseCache(cache)
+        embedding_cache = EmbeddingCache(cache)
+        artifacts = ArtifactStore(settings.artifacts_dir, db)
+        documents = DocumentService(db, settings)
+        gateway = LLMGateway(settings, catalog, limiter, usage, response_cache)
+        deps = PipelineDeps(
+            settings=settings,
+            registry=registry,
+            artifacts=artifacts,
+            documents=documents,
+            embedding_cache=embedding_cache,
+            gateway=gateway,
+        )
+        runs = RunManager(
+            db, bus, default_handlers(deps), max_concurrent=settings.max_concurrent_runs
+        )
         interrupted = await runs.mark_interrupted()
         workspaces = WorkspaceService(db)
         await workspaces.ensure_default()
@@ -72,15 +100,15 @@ def _lifespan(
             runs=runs,
             registry=registry,
             catalog=catalog,
-            providers=ProviderService(
-                settings, catalog, http, usage, ProviderRateLimiter(catalog, usage)
-            ),
-            artifacts=ArtifactStore(settings.artifacts_dir, db),
+            providers=ProviderService(settings, catalog, http, usage, limiter),
+            artifacts=artifacts,
             content=ContentService(settings.content_dir),
             workspaces=workspaces,
             cache=cache,
-            response_cache=ResponseCache(cache),
-            embedding_cache=EmbeddingCache(cache),
+            response_cache=response_cache,
+            embedding_cache=embedding_cache,
+            documents=documents,
+            gateway=gateway,
         )
         log.info(
             "startup.complete",
@@ -113,6 +141,9 @@ def _register_error_handlers(app: FastAPI) -> None:
         RunNotFoundError,
         ContentNotFoundError,
         ArtifactNotFoundError,
+        DocumentNotFoundError,
+        GoldSetNotFoundError,
+        RecipeNotFoundError,
     )
     for exc_type in not_found:
 
@@ -120,9 +151,15 @@ def _register_error_handlers(app: FastAPI) -> None:
         async def _not_found(_request: Request, exc: Exception) -> JSONResponse:
             return _error(404, str(exc))
 
-    @app.exception_handler(RunKindNotAvailableError)
-    async def _kind_unavailable(_request: Request, exc: RunKindNotAvailableError) -> JSONResponse:
-        return _error(400, str(exc))
+    for bad_request in (RunKindNotAvailableError, InvalidUploadError):
+
+        @app.exception_handler(bad_request)
+        async def _bad_request(_request: Request, exc: Exception) -> JSONResponse:
+            return _error(400, str(exc))
+
+    @app.exception_handler(InvalidConfigError)
+    async def _invalid_config(_request: Request, exc: InvalidConfigError) -> JSONResponse:
+        return _error(422, str(exc))
 
     @app.exception_handler(ValidationError)
     async def _invalid_params(_request: Request, exc: ValidationError) -> JSONResponse:
@@ -152,6 +189,7 @@ def create_app(
         routes_registry.router,
         routes_providers.router,
         routes_runs.router,
+        routes_documents.router,
         routes_misc.router,
     ):
         app.include_router(router, prefix="/api")

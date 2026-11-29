@@ -1,0 +1,18 @@
+# Naive RAG: the simplest pipeline that works end to end. Every later recipe is compared with it.
+title: Naive RAG
+description: >-
+  pypdf text extraction, 800-character recursive chunks, local bge-small embeddings in Chroma,
+  dense top-5 retrieval, simple numbered context, any chat model, inline [n] citations.
+
+ingest:
+  parser: {id: parser.pypdf}
+  chunker: {id: chunker.recursive, params: {chunk_size: 800, chunk_overlap: 100}}
+  embedder: {id: embedder.fastembed}
+  store: {id: vector_store.chroma, params: {space: cosine}}
+
+query:
+  rag_type: naive
+  retriever: {id: retriever.dense, params: {top_k: 5}}
+  context: {id: context_builder.simple, params: {token_budget: 2000}}
+  generator: {id: generator.llm, params: {provider: auto, temperature: 0}}
+  citation: {id: citation.inline}

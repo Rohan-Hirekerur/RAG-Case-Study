@@ -1,15 +1,18 @@
-"""Run handlers by kind. Later phases add ingest, query, eval… here."""
+"""Run handlers by kind. Later phases add parse, chunk, eval… here."""
 
 from __future__ import annotations
 
 import asyncio
 import random
 import time
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from app.components.demo.ticker import DemoTicker, TickerParams
 from app.core.runs import RunKind
 from app.runs.manager import HandlerSpec, RunContext
+
+if TYPE_CHECKING:
+    from app.pipelines.deps import PipelineDeps
 
 # The 12 lab stages, in pipeline order (slugs match content/stages/*.md and the frontend).
 LAB_STAGES = [
@@ -78,8 +81,8 @@ async def run_demo(ctx: RunContext) -> dict[str, Any]:
     }
 
 
-def default_handlers() -> dict[RunKind, HandlerSpec]:
-    return {
+def default_handlers(deps: PipelineDeps | None = None) -> dict[RunKind, HandlerSpec]:
+    handlers = {
         RunKind.DEMO: HandlerSpec(
             handler=run_demo,
             description="Simulated pipeline run for testing live streaming",
@@ -87,3 +90,20 @@ def default_handlers() -> dict[RunKind, HandlerSpec]:
             validate=_validate_demo,
         ),
     }
+    if deps is not None:
+        from app.pipelines.runs import ingest_handler, make_validators, query_handler
+
+        validate_ingest, validate_query = make_validators(deps)
+        handlers[RunKind.INGEST] = HandlerSpec(
+            handler=ingest_handler(deps),
+            description="Parse, chunk, embed and index a document",
+            phase=1,
+            validate=validate_ingest,
+        )
+        handlers[RunKind.QUERY] = HandlerSpec(
+            handler=query_handler(deps),
+            description="Answer a question through a pipeline recipe",
+            phase=1,
+            validate=validate_query,
+        )
+    return handlers

@@ -85,7 +85,7 @@ async def test_invalid_requests_are_rejected(client: httpx.AsyncClient) -> None:
 
 async def test_run_kinds_and_listing(client: httpx.AsyncClient) -> None:
     kinds = {k["kind"]: k for k in (await client.get("/api/run-kinds")).json()}
-    assert kinds["demo"]["available"] is True and kinds["query"]["available"] is False
+    assert kinds["demo"]["available"] is True and kinds["eval"]["available"] is False
     run_id = (await client.post("/api/runs", json={"kind": "demo", "params": FAST_DEMO})).json()[
         "id"
     ]

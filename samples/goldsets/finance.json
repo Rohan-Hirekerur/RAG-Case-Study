@@ -5,7 +5,7 @@
   "document": "halcyon-annual-report-2025.pdf",
   "description": "A fictional industrial company's annual report: highlights, a two-column review, a segment table, a revenue chart, risks and guidance.",
   "traps": [
-    "Segment table with merged header cells, written column by column",
+    "Segment table with merged header cells and blank cells, written column by column",
     "Two-column narrative pages",
     "Chart values exist only as floating labels",
     "Footnote that changes how a table value should be read",
@@ -39,7 +39,7 @@
         "18.4%"
       ],
       "page": 3,
-      "trap": "The table's text is stored column by column, so a text-layer parser separates 18.4% from the 'Cloud Services' label; the group margin of 14.2% on page 1 is a tempting wrong answer."
+      "trap": "The table's text is stored column by column, so a text-layer parser separates 18.4% from the 'Cloud Services' label. A blank cell in the 'of which' row shifts the margin column, so lining values up by position gives 9.7%; the group margin of 14.2% on page 1 is another tempting wrong answer."
     },
     {
       "id": "fin-03",

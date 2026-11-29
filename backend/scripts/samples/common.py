@@ -183,6 +183,8 @@ class ColumnMajorTable(Flowable):
                 c.setFont("Helvetica-Bold", 8.5)
                 c.drawCentredString((x0 + x1) / 2, y_mid - 3, cell.text)
             for r, row in enumerate(self.body):
+                if not row[col]:
+                    continue  # blank cells draw nothing, exactly like many report generators
                 last = r == len(self.body) - 1 and self.bold_last_row
                 c.setFont("Helvetica-Bold" if last else "Helvetica", 8.5)
                 y = top - (self.header_rows + r + 0.5) * rh - 3

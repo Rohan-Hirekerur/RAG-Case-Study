@@ -90,3 +90,5 @@ python_version = "3.12"
 plugins = ["pydantic.mypy"]
 ignore_missing_imports = true
 warn_unused_ignores = true
+# Components are created from abstract stage interfaces (deps.create(slot, Retriever)).
+disable_error_code = ["type-abstract"]

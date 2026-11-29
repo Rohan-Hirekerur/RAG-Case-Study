@@ -1,7 +1,7 @@
 """Finance sample: a fictional company's annual report full of parsing traps.
 
-Traps: a two-column layout, a segment table with merged header cells whose text is written
-column by column, a chart whose numbers exist only as loose labels, footnotes, and a repeated
+Traps: a two-column layout, a segment table with merged header cells and blank cells whose
+text is written column by column, a chart whose numbers exist only as loose labels, footnotes, and a repeated
 running header and footer.
 """
 
@@ -41,6 +41,9 @@ TITLE = "Halcyon Ridge Industries plc - Annual Report FY2025"
 SEGMENTS = [
     # name, revenue FY2025, revenue FY2024, margin FY2025, margin FY2024
     ("Industrial Automation", "498.3", "471.0", "15.2%", "14.6%"),
+    # Sub-rows have no margin. Blank cells draw nothing, so the margin columns hold fewer
+    # values than there are rows: realigning them by position shifts every later segment.
+    ("   of which: Robotics", "212.4", "188.9", "", ""),
     ("Cloud Services", "412.6", "371.9¹", "18.4%", "15.1%"),
     ("Energy Systems", "236.9", "214.5", "9.7%", "10.3%"),
     ("Consumer Devices", "136.8", "119.0", "6.1%", "5.4%"),
@@ -235,7 +238,7 @@ GOLDSET = GoldSet(
         "segment table, a revenue chart, risks and guidance."
     ),
     traps=[
-        "Segment table with merged header cells, written column by column",
+        "Segment table with merged header cells and blank cells, written column by column",
         "Two-column narrative pages",
         "Chart values exist only as floating labels",
         "Footnote that changes how a table value should be read",
@@ -262,8 +265,9 @@ GOLDSET = GoldSet(
             page=3,
             trap=(
                 "The table's text is stored column by column, so a text-layer parser separates "
-                "18.4% from the 'Cloud Services' label; the group margin of 14.2% on page 1 is "
-                "a tempting wrong answer."
+                "18.4% from the 'Cloud Services' label. A blank cell in the 'of which' row shifts "
+                "the margin column, so lining values up by position gives 9.7%; the group margin "
+                "of 14.2% on page 1 is another tempting wrong answer."
             ),
         ),
         GoldItem(
