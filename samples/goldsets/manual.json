@@ -1,0 +1,122 @@
+{
+  "id": "manual",
+  "title": "AquaPure X200 - Installation and Service Manual",
+  "domain": "technical",
+  "document": "aquapure-x200-manual.pdf",
+  "description": "A fictional water filter's manual: safety warnings, a labelled flow diagram, a parts table with SKUs, a numbered procedure and a scanned troubleshooting page.",
+  "traps": [
+    "Troubleshooting page is a scanned image with no text layer",
+    "Diagram labels are numbers whose meaning is in a separate legend",
+    "Parts table where SKU, interval and price must stay on one row",
+    "Numbered procedure whose steps can be split across chunks"
+  ],
+  "items": [
+    {
+      "id": "man-01",
+      "question": "What is the maximum inlet water pressure for the X200?",
+      "type": "factoid",
+      "reference_answer": "8.6 bar (125 psi).",
+      "evidence": [
+        "Maximum inlet water pressure is 8.6 bar (125 psi)"
+      ],
+      "key_facts": [
+        "8.6 bar"
+      ],
+      "page": 1,
+      "trap": null
+    },
+    {
+      "id": "man-02",
+      "question": "What is the SKU of the reverse osmosis membrane, and how often should it be replaced?",
+      "type": "table",
+      "reference_answer": "XF-RO-75, every 24 months.",
+      "evidence": [
+        "Reverse osmosis membrane XF-RO-75 24 months $89.00"
+      ],
+      "key_facts": [
+        "XF-RO-75",
+        "24 months"
+      ],
+      "page": 3,
+      "trap": null
+    },
+    {
+      "id": "man-03",
+      "question": "How long should the system be flushed after replacing the RO membrane?",
+      "type": "factoid",
+      "reference_answer": "10 minutes, before drinking the water.",
+      "evidence": [
+        "flush the system for 10 minutes before drinking the water"
+      ],
+      "key_facts": [
+        "10 minutes"
+      ],
+      "page": 4,
+      "trap": null
+    },
+    {
+      "id": "man-04",
+      "question": "What does error code E2 mean?",
+      "type": "factoid",
+      "reference_answer": "Low inlet pressure: check that the supply valve is fully open.",
+      "evidence": [
+        "E2 Low inlet pressure - check that the supply valve is fully open"
+      ],
+      "key_facts": [
+        "Low inlet pressure"
+      ],
+      "page": 5,
+      "trap": "The troubleshooting page is a scan; a text-layer parser reads nothing from it."
+    },
+    {
+      "id": "man-05",
+      "question": "The display shows E3. Which part do I need, and what does it cost?",
+      "type": "multi_hop",
+      "reference_answer": "E3 means UV lamp failure: replace the UV lamp, SKU XF-UV-14, $54.00.",
+      "evidence": [
+        "E3 UV lamp failure - replace the UV lamp (SKU XF-UV-14)",
+        "UV lamp XF-UV-14 12 months $54.00"
+      ],
+      "key_facts": [
+        "XF-UV-14",
+        "$54.00"
+      ],
+      "page": 5,
+      "trap": "Half of the answer is on the scanned page."
+    },
+    {
+      "id": "man-06",
+      "question": "Which component removes chlorine from the water?",
+      "type": "factoid",
+      "reference_answer": "The carbon block (stage 3).",
+      "evidence": [
+        "the carbon block (3) that removes chlorine and taste"
+      ],
+      "key_facts": [
+        "carbon block"
+      ],
+      "page": 2,
+      "trap": null
+    },
+    {
+      "id": "man-07",
+      "question": "Does the X200 support Wi-Fi or app control?",
+      "type": "unanswerable",
+      "reference_answer": "The manual does not mention Wi-Fi or app control.",
+      "evidence": [],
+      "key_facts": [],
+      "page": null,
+      "trap": null
+    },
+    {
+      "id": "man-08",
+      "question": "What maintenance does the X200 need over two years?",
+      "type": "global",
+      "reference_answer": "Replace the sediment pre-filter every 6 months (4 times), the carbon block and UV lamp every 12 months (twice each), and the RO membrane once at 24 months, plus O-rings as needed and regular exterior cleaning.",
+      "evidence": [],
+      "key_facts": [],
+      "page": null,
+      "trap": null
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "id": "finance",
+  "title": "Halcyon Ridge Industries - Annual Report FY2025",
+  "domain": "finance",
+  "document": "halcyon-annual-report-2025.pdf",
+  "description": "A fictional industrial company's annual report: highlights, a two-column review, a segment table, a revenue chart, risks and guidance.",
+  "traps": [
+    "Segment table with merged header cells, written column by column",
+    "Two-column narrative pages",
+    "Chart values exist only as floating labels",
+    "Footnote that changes how a table value should be read",
+    "Repeated running header and footer on every page",
+    "Group-level margin on page 1 that is easy to confuse with a segment margin"
+  ],
+  "items": [
+    {
+      "id": "fin-01",
+      "question": "What was Halcyon Ridge's total revenue in FY2025?",
+      "type": "factoid",
+      "reference_answer": "$1,284.6 million, up 9.2% from $1,176.4 million in FY2024.",
+      "evidence": [
+        "Total revenue for FY2025 was $1,284.6 million, up 9.2%"
+      ],
+      "key_facts": [
+        "1,284.6"
+      ],
+      "page": 1,
+      "trap": null
+    },
+    {
+      "id": "fin-02",
+      "question": "What was the operating margin of the Cloud Services segment in FY2025?",
+      "type": "table",
+      "reference_answer": "18.4% (up from 15.1% in FY2024).",
+      "evidence": [
+        "Cloud Services 412.6 371.9 18.4% 15.1%"
+      ],
+      "key_facts": [
+        "18.4%"
+      ],
+      "page": 3,
+      "trap": "The table's text is stored column by column, so a text-layer parser separates 18.4% from the 'Cloud Services' label; the group margin of 14.2% on page 1 is a tempting wrong answer."
+    },
+    {
+      "id": "fin-03",
+      "question": "Which segment had the highest revenue in FY2025, and how much was it?",
+      "type": "table",
+      "reference_answer": "Industrial Automation, with $498.3 million.",
+      "evidence": [
+        "Industrial Automation 498.3 471.0 15.2% 14.6%"
+      ],
+      "key_facts": [
+        "Industrial Automation",
+        "498.3"
+      ],
+      "page": 3,
+      "trap": "Column-by-column table text loses which revenue belongs to which segment."
+    },
+    {
+      "id": "fin-04",
+      "question": "By how much did Cloud Services revenue grow from FY2024 to FY2025, and why was the FY2024 figure restated?",
+      "type": "multi_hop",
+      "reference_answer": "It grew by $40.7 million (10.9%), from $371.9 million to $412.6 million. FY2024 was restated to exclude the divested Edge Hosting unit.",
+      "evidence": [
+        "Cloud Services 412.6 371.9 18.4% 15.1%",
+        "FY2024 Cloud Services revenue has been restated to exclude the divested Edge Hosting unit"
+      ],
+      "key_facts": [
+        "10.9%",
+        "Edge Hosting"
+      ],
+      "page": 3,
+      "trap": "Needs the table row and a footnote that end up in different chunks."
+    },
+    {
+      "id": "fin-05",
+      "question": "Who is the Chief Executive Officer of Halcyon Ridge?",
+      "type": "factoid",
+      "reference_answer": "Mara Okonkwo-Lind, who joined in 2021.",
+      "evidence": [
+        "Our Chief Executive Officer, Mara Okonkwo-Lind, joined Halcyon Ridge in 2021"
+      ],
+      "key_facts": [
+        "Mara Okonkwo-Lind"
+      ],
+      "page": 2,
+      "trap": null
+    },
+    {
+      "id": "fin-06",
+      "question": "What revenue guidance did the company give for FY2026?",
+      "type": "factoid",
+      "reference_answer": "Between $1.36 billion and $1.40 billion, with a margin of about 15%.",
+      "evidence": [
+        "For FY2026 we expect revenue of between $1.36 billion and $1.40 billion"
+      ],
+      "key_facts": [
+        "1.36",
+        "1.40"
+      ],
+      "page": 4,
+      "trap": null
+    },
+    {
+      "id": "fin-07",
+      "question": "What was revenue in the third quarter of FY2025?",
+      "type": "table",
+      "reference_answer": "$331.2 million.",
+      "evidence": [
+        "Q3 331.2"
+      ],
+      "key_facts": [
+        "331.2"
+      ],
+      "page": 4,
+      "trap": "The value exists only as a bar label in a chart."
+    },
+    {
+      "id": "fin-08",
+      "question": "What share of revenue came from Asia-Pacific?",
+      "type": "factoid",
+      "reference_answer": "17%.",
+      "evidence": [
+        "Asia-Pacific 17%"
+      ],
+      "key_facts": [
+        "17%"
+      ],
+      "page": 2,
+      "trap": null
+    },
+    {
+      "id": "fin-09",
+      "question": "What was Halcyon Ridge's revenue in FY2019?",
+      "type": "unanswerable",
+      "reference_answer": "The report does not say; it covers FY2025 and FY2024 only.",
+      "evidence": [],
+      "key_facts": [],
+      "page": null,
+      "trap": null
+    },
+    {
+      "id": "fin-10",
+      "question": "What are the main themes of this annual report?",
+      "type": "global",
+      "reference_answer": "Steady growth (revenue up 9.2%) with improving margins, a sharper focus after selling Edge Hosting, a shift to recurring revenue, expansion in Tarragona and Asia-Pacific, and guidance for further growth in FY2026.",
+      "evidence": [],
+      "key_facts": [],
+      "page": null,
+      "trap": null
+    }
+  ]
+}

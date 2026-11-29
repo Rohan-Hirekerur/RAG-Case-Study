@@ -29,11 +29,11 @@ This checklist and the changelog are updated, and committed, at the end of every
 
 ### Phase 1: Walking skeleton, naive RAG end to end (next)
 
-- [ ] Baseline component for each stage: pypdf → recursive chunker → bge-small → Chroma → dense top-k → simple context → Groq, Gemini or Ollama → inline `[n]` citations
+- [x] Baseline component for each stage: pypdf → recursive chunker → bge-small → Chroma → dense top-k → simple context → Groq, Gemini or Ollama → inline `[n]` citations
 - [ ] LangGraph ingestion graph and naive query graph, with an event bridge and output caching
 - [ ] Document upload and workspace documents API
-- [ ] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, each with a golden set
-- [ ] Evaluation skeleton: evidence matcher, Hit@k, MRR
+- [x] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, each with a golden set
+- [x] Evaluation skeleton: evidence matcher, Hit@k, MRR
 - [ ] Pipeline Inspector v1: upload → live ingest → ask → one panel per stage with output and timing
 - [ ] Demo: the naive pipeline gets a table question wrong (this sets up Phase 2)
 
