@@ -1,0 +1,232 @@
+@use '../lab-common';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  --tint-0: #1e88e5;
+  --tint-1: #00897b;
+  --tint-2: #8e24aa;
+  --tint-3: #ef6c00;
+}
+
+.tile--warn {
+  background: color-mix(in srgb, var(--app-warn) 16%, var(--mat-sys-surface-container));
+}
+
+.flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.flag--error {
+  background: color-mix(in srgb, var(--app-error) 11%, transparent);
+  mat-icon {
+    color: var(--app-error);
+  }
+}
+
+.flag--warning {
+  background: color-mix(in srgb, var(--app-warn) 12%, transparent);
+  mat-icon {
+    color: var(--app-warn);
+  }
+}
+
+.flag--info {
+  background: var(--mat-sys-surface-container);
+  mat-icon {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.flag--ok {
+  background: color-mix(in srgb, var(--app-ok) 11%, transparent);
+  mat-icon {
+    color: var(--app-ok);
+  }
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: auto;
+  color: var(--mat-sys-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.views {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+}
+
+.overlay {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 520px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--app-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  border-radius: 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.seg {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+@for $i from 0 through 3 {
+  .tint-#{$i} {
+    background: color-mix(in srgb, var(--tint-#{$i}) 15%, transparent);
+  }
+  .tint-#{$i}.seg--overlap {
+    background: color-mix(in srgb, var(--tint-#{$i}) 34%, transparent);
+  }
+}
+
+.seg--none {
+  cursor: default;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.seg--flag {
+  text-decoration: underline dotted color-mix(in srgb, var(--app-error) 70%, transparent);
+  text-underline-offset: 3px;
+}
+
+.seg.seg--active {
+  background: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+}
+
+.num {
+  display: inline-block;
+  margin: 0 2px 0 1px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 14px;
+  vertical-align: text-top;
+  color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+}
+
+.num--flag {
+  background: var(--app-error);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pager__btn {
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &.pager__btn--active {
+    background: var(--mat-sys-secondary-container);
+    border-color: var(--mat-sys-secondary);
+  }
+}
+
+app-page-view {
+  max-width: 640px;
+}
+
+.grid--chunks {
+  tbody tr {
+    cursor: pointer;
+  }
+  tr.active td {
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+  }
+  tr.flagged td:first-child {
+    box-shadow: inset 3px 0 var(--app-error);
+  }
+  td.over {
+    color: var(--app-error);
+    font-weight: 600;
+  }
+}
+
+mat-icon.ok,
+mat-icon.bad {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  vertical-align: text-bottom;
+}
+
+mat-icon.ok {
+  color: var(--app-ok);
+}
+
+mat-icon.bad {
+  color: var(--app-error);
+}
+
+.sub {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+.multi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+
+.inspector {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: 10px;
+}

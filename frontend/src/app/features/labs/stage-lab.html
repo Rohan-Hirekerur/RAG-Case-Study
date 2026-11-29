@@ -30,6 +30,12 @@
           } @placeholder {
             <p class="muted">Loading the Load &amp; Parse playground…</p>
           }
+        } @else if (s.slug === 'chunk') {
+          @defer (on viewport) {
+            <app-chunk-lab />
+          } @placeholder {
+            <p class="muted">Loading the Chunking playground…</p>
+          }
         } @else {
           <app-phase-placeholder
             icon="science"
@@ -45,6 +51,12 @@
         @if (s.slug === 'load-parse') {
           @defer (on viewport) {
             <app-parse-compare />
+          } @placeholder {
+            <p class="muted">Loading the comparison…</p>
+          }
+        } @else if (s.slug === 'chunk') {
+          @defer (on viewport) {
+            <app-chunk-compare />
           } @placeholder {
             <p class="muted">Loading the comparison…</p>
           }

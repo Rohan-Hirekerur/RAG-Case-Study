@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import type {
+  Chunk,
+  ChunkLabResult,
   AppStatus,
   ArtifactPage,
   CancelResult,
@@ -119,6 +121,16 @@ export class ApiClient {
   parseResult(runId: string): Observable<ParseLabResult> {
     return this.http.get<ParseLabResult>(
       `${API_BASE}/runs/${encodeURIComponent(runId)}/parse-result`,
+    );
+  }
+
+  chunks(key: string): Observable<Chunk[]> {
+    return this.http.get<Chunk[]>(`${API_BASE}/chunks/${encodeURIComponent(key)}`);
+  }
+
+  chunkResult(runId: string): Observable<ChunkLabResult> {
+    return this.http.get<ChunkLabResult>(
+      `${API_BASE}/runs/${encodeURIComponent(runId)}/chunk-result`,
     );
   }
 

@@ -15,6 +15,11 @@ interface Box {
   label: string;
 }
 
+export type ElementPaint = (
+  element: ParsedElement,
+  index: number,
+) => { color: string; label: string } | null;
+
 /** A rendered PDF page with every parsed element's box drawn over it, coloured by type. */
 @Component({
   selector: 'app-page-view',
@@ -127,6 +132,10 @@ export class PageView {
   readonly pageNumber = input.required<number>();
   /** Index into doc.elements of the highlighted element. */
   readonly selected = model<number | null>(null);
+  /**
+   * Optional colouring, e.g. by chunk instead of element type. Returning null hides the box.
+   */
+  readonly paint = input<ElementPaint | null>(null);
 
   protected readonly page = computed(() => {
     const page = this.doc().pages.find((p) => p.number === this.pageNumber());
@@ -139,7 +148,9 @@ export class PageView {
     this.doc().elements.flatMap((element, index) => {
       if (element.page !== this.pageNumber() || !element.bbox) return [];
       const { x0, y0, x1, y1 } = element.bbox;
-      const style = ELEMENT_STYLES[element.type];
+      const painter = this.paint();
+      const style = painter ? painter(element, index) : ELEMENT_STYLES[element.type];
+      if (!style) return [];
       return [
         {
           index,

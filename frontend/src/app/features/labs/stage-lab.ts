@@ -7,6 +7,8 @@ import { RouterLink } from '@angular/router';
 import { LabStage, STAGES, STAGE_GROUPS, stageBySlug } from '../../core/stages';
 import { MarkdownDoc } from '../../shared/markdown-doc/markdown-doc';
 import { PhasePlaceholder } from '../../shared/phase-placeholder/phase-placeholder';
+import { ChunkCompare } from './chunk/chunk-compare';
+import { ChunkLab } from './chunk/chunk-lab';
 import { ParseCompare } from './parse/parse-compare';
 import { ParseLab } from './parse/parse-lab';
 
@@ -14,6 +16,8 @@ import { ParseLab } from './parse/parse-lab';
 @Component({
   selector: 'app-stage-lab',
   imports: [
+    ChunkCompare,
+    ChunkLab,
     MarkdownDoc,
     MatButtonModule,
     MatIconModule,

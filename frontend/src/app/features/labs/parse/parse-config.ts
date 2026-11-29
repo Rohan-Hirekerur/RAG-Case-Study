@@ -10,7 +10,7 @@ import { SchemaForm } from '../../../shared/schema-form/schema-form';
 import type { JsonSchema } from '../../../shared/schema-form/schema-fields';
 import { ParseConfig, TRANSFORM_ORDER } from './parse-model';
 
-const EGRESS: Record<string, { label: string; icon: string; tip: string }> = {
+export const EGRESS: Record<string, { label: string; icon: string; tip: string }> = {
   local: { label: 'Local', icon: 'computer', tip: 'Runs on this machine; nothing leaves it' },
   cloud: { label: 'Cloud', icon: 'cloud_upload', tip: 'Sends document content to a cloud service' },
   provider_dependent: {
@@ -20,7 +20,7 @@ const EGRESS: Record<string, { label: string; icon: string; tip: string }> = {
   },
 };
 
-const LATENCY: Record<string, string> = {
+export const LATENCY: Record<string, string> = {
   instant: 'Instant',
   fast: 'Fast',
   moderate: 'Seconds',

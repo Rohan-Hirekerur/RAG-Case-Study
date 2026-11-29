@@ -1,0 +1,182 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+
+import type { Chunk, ChunkLabResult, ParsedDocument } from '../../../core/api/types';
+import { ElementPaint, PageView } from '../parse/page-view';
+import { ChunkInspector } from './chunk-inspector';
+import {
+  CHUNK_TINTS,
+  chunkNumber,
+  elementChunks,
+  overlaySegments,
+  percent,
+  rangeLabel,
+} from './chunk-model';
+import { DistanceCurve, isSemanticTrace } from './distance-curve';
+import { TokenHistogram } from './token-histogram';
+
+/** Chunk tints for page boxes (SVG needs real colours) and the split-element colour. */
+const TINT_COLORS = ['#1e88e5', '#00897b', '#8e24aa', '#ef6c00'];
+const SPLIT_COLOR = '#d32f2f';
+
+type View = 'text' | 'page' | 'sizes' | 'chunks' | 'evidence' | 'curve' | 'calls';
+
+interface LlmCall {
+  passage: number;
+  provider: string;
+  model: string;
+  cached: boolean;
+  latency_ms: number;
+}
+
+/** Everything one chunk run produced: metrics, flags, overlays, charts and the chunk inspector. */
+@Component({
+  selector: 'app-chunk-result',
+  imports: [
+    ChunkInspector,
+    DistanceCurve,
+    MatButtonToggleModule,
+    MatIconModule,
+    MatTooltipModule,
+    PageView,
+    TokenHistogram,
+  ],
+  templateUrl: './chunk-result.html',
+  styleUrl: './chunk-result.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ChunkResultView {
+  readonly result = input.required<ChunkLabResult>();
+  readonly doc = input.required<ParsedDocument>();
+  readonly chunks = input.required<Chunk[]>();
+  /** Side-by-side use in Compare: start on the text overlay with less chrome. */
+  readonly compact = input(false);
+
+  protected readonly percent = percent;
+  protected readonly rangeLabel = rangeLabel;
+  protected readonly tints = CHUNK_TINTS;
+
+  protected readonly metrics = computed(() => this.result().metrics);
+  protected readonly view = signal<View>('text');
+  /** The selected chunk, reset to none when a new result arrives. */
+  protected readonly selected = linkedSignal<ChunkLabResult, number | null>({
+    source: this.result,
+    computation: () => null,
+  });
+  protected readonly page = linkedSignal<ChunkLabResult, number>({
+    source: this.result,
+    computation: () => this.firstFlaggedPage() ?? 1,
+  });
+
+  protected readonly semantic = computed(() => {
+    const trace = this.result().trace;
+    return isSemanticTrace(trace) ? trace : null;
+  });
+  protected readonly calls = computed<LlmCall[]>(() => {
+    const trace = this.result().trace as { kind?: string; calls?: LlmCall[] } | null;
+    return trace?.kind === 'llm' ? (trace.calls ?? []) : [];
+  });
+
+  protected readonly flagged = computed(() => {
+    const ids = new Set((this.metrics().flags ?? []).flatMap((f) => f.chunk_ids ?? []));
+    return new Set([...ids].map(chunkNumber));
+  });
+  protected readonly truncatedChars = computed(() => {
+    const map = new Map<number, number>();
+    for (const t of this.metrics().tokens.truncated) map.set(t.index, t.lost_chars);
+    return map;
+  });
+  protected readonly tablesCut = computed(
+    () =>
+      this.metrics().split_tables.filter((t) => t.cut_mid_row || t.rows_without_header.length)
+        .length,
+  );
+
+  protected readonly segments = computed(() => {
+    const starts = new Map(this.chunks().map((c) => [c.start, c.index]));
+    return overlaySegments(this.doc().canonical_text, this.chunks()).map((s) => ({
+      ...s,
+      starts: starts.get(s.start) ?? null,
+    }));
+  });
+
+  protected readonly selectedChunk = computed(() => {
+    const index = this.selected();
+    return index == null ? null : (this.chunks()[index] ?? null);
+  });
+
+  protected readonly pages = computed(() => this.doc().pages.map((p) => p.number));
+  private readonly elementMap = computed(() => elementChunks(this.doc(), this.chunks()));
+  protected readonly paint = computed<ElementPaint>(() => {
+    const map = this.elementMap();
+    return (_element, index) => {
+      const info = map[index];
+      if (!info?.chunks.length) return null;
+      if (info.split) {
+        return { color: SPLIT_COLOR, label: `Split across chunks ${rangeLabel(info.chunks)}` };
+      }
+      return {
+        color: TINT_COLORS[info.chunks[0] % TINT_COLORS.length],
+        label: `Chunk ${info.chunks[0]}`,
+      };
+    };
+  });
+
+  private firstFlaggedPage(): number | null {
+    const flags = this.result().metrics.split_tables;
+    return flags.length ? flags[0].page : null;
+  }
+
+  protected tint(segmentChunks: number[]): number {
+    return segmentChunks.length ? segmentChunks[0] % CHUNK_TINTS : -1;
+  }
+
+  protected select(index: number | null | undefined): void {
+    if (index == null) return;
+    this.selected.set(index);
+    const chunk = this.chunks()[index];
+    if (chunk?.pages?.length) this.page.set(chunk.pages[0]);
+  }
+
+  protected selectFlag(chunkIds: string[] | undefined): void {
+    if (chunkIds?.length) this.select(chunkNumber(chunkIds[0]));
+  }
+
+  protected selectSentence(sentence: number): void {
+    const trace = this.semantic();
+    if (!trace) return;
+    const [start] = trace.sentences[sentence] ?? [0];
+    const chunk = this.chunks().find((c) => c.start <= start && c.end > start);
+    this.select(chunk?.index);
+  }
+
+  protected chunkTokens(index: number): number {
+    return this.metrics().tokens.counts[index] ?? 0;
+  }
+
+  protected preview(text: string): string {
+    const flat = text.replace(/\s+/g, ' ').trim();
+    return flat.length > 90 ? flat.slice(0, 90) + '…' : flat;
+  }
+
+  protected chunkIndexes(ids: string[]): string {
+    return ids.length ? rangeLabel(ids.map(chunkNumber)) : '–';
+  }
+
+  protected flagIcon(severity: string): string {
+    return severity === 'error' ? 'error' : severity === 'warning' ? 'warning' : 'info';
+  }
+
+  protected seconds(value: number): string {
+    return value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1)} s`;
+  }
+}

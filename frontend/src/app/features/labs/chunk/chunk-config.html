@@ -1,0 +1,119 @@
+<div class="config" [attr.aria-label]="label() ? 'Configuration ' + label() : null">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ label() ? 'Parser ' + label() : 'Parser' }}</mat-label>
+    <mat-select
+      [attr.data-testid]="testId('chunk-parser-select')"
+      [value]="config().parser.id"
+      (valueChange)="setParser($event)"
+      [disabled]="disabled()"
+    >
+      @for (p of usableParsers(); track p.meta.id) {
+        <mat-option [value]="p.meta.id" [disabled]="!p.availability.available">
+          {{ p.meta.name }}
+        </mat-option>
+      }
+    </mat-select>
+    <mat-hint>Chunkers can only respect structure the parser found</mat-hint>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ label() ? 'Chunker ' + label() : 'Chunker' }}</mat-label>
+    <mat-select
+      [attr.data-testid]="testId('chunker-select')"
+      [value]="config().chunker.id"
+      (valueChange)="setChunker($event)"
+      [disabled]="disabled()"
+    >
+      @for (c of chunkers(); track c.meta.id) {
+        <mat-option [value]="c.meta.id" [disabled]="!c.availability.available">
+          {{ c.meta.name }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (chunker(); as c) {
+    <section class="card" aria-label="About this chunker">
+      <p class="card__summary">{{ c.meta.summary }}</p>
+      <div class="badges">
+        <span class="badge" [matTooltip]="egress[c.meta.egress ?? 'local'].tip">
+          <mat-icon aria-hidden="true">{{ egress[c.meta.egress ?? 'local'].icon }}</mat-icon>
+          {{ egress[c.meta.egress ?? 'local'].label }}
+        </span>
+        <span class="badge" matTooltip="Typical speed">
+          <mat-icon aria-hidden="true">speed</mat-icon>{{ latency[c.meta.latency ?? 'fast'] }}
+        </span>
+        <span class="badge" matTooltip="License">
+          <mat-icon aria-hidden="true">gavel</mat-icon>{{ c.meta.license ?? 'Unknown' }}
+        </span>
+      </div>
+      <details>
+        <summary>Pros and cons</summary>
+        <div class="proscons">
+          <ul class="pros">
+            @for (pro of c.meta.pros ?? []; track pro) {
+              <li>{{ pro }}</li>
+            }
+          </ul>
+          <ul class="cons">
+            @for (con of c.meta.cons ?? []; track con) {
+              <li>{{ con }}</li>
+            }
+          </ul>
+        </div>
+      </details>
+      @if (!c.availability.available) {
+        <p class="warn">{{ c.availability.reasons?.join('; ') }}</p>
+      }
+      <app-schema-form
+        [schema]="schema(c)"
+        [value]="chunkerParams()"
+        (valueChange)="setChunkerParams($event)"
+        [disabled]="disabled()"
+      />
+    </section>
+  }
+
+  <h3 class="config__heading">Enrichers <span class="muted">(added to what is embedded)</span></h3>
+  @for (e of orderedEnrichers(); track e.meta.id) {
+    <section class="transform" [class.transform--on]="!!enricherSlot(e.meta.id)">
+      <mat-slide-toggle
+        [attr.data-testid]="testId('toggle-' + e.meta.id)"
+        [checked]="!!enricherSlot(e.meta.id)"
+        (change)="toggleEnricher(e, $event.checked)"
+        [disabled]="disabled()"
+      >
+        {{ e.meta.name }}
+      </mat-slide-toggle>
+      @if (e.meta.egress !== 'local') {
+        <span class="badge badge--llm" [matTooltip]="egress[e.meta.egress ?? 'local'].tip">
+          <mat-icon aria-hidden="true">smart_toy</mat-icon>One LLM call per chunk
+        </span>
+      }
+      <p class="muted transform__summary">{{ e.meta.summary }}</p>
+      @if (enricherSlot(e.meta.id)) {
+        <app-schema-form
+          [schema]="schema(e)"
+          [value]="enricherParams(e)"
+          (valueChange)="setEnricherParams(e.meta.id, $event)"
+          [disabled]="disabled()"
+        />
+      }
+    </section>
+  }
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Measure tokens as</mat-label>
+    <mat-select
+      [attr.data-testid]="testId('tokenizer-select')"
+      [value]="config().tokenizer"
+      (valueChange)="setTokenizer($event)"
+      [disabled]="disabled()"
+    >
+      @for (t of tokenizers(); track t.id) {
+        <mat-option [value]="t.id">{{ t.label }}</mat-option>
+      }
+    </mat-select>
+    <mat-hint>{{ tokenizer()?.note ?? 'The embedding model whose limit is checked' }}</mat-hint>
+  </mat-form-field>
+</div>

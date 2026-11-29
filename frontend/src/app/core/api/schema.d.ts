@@ -462,6 +462,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/chunks/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Chunks
+     * @description A chunker's or enricher's full output, by the artifact key from a run.
+     */
+    get: operations['get_chunks_api_chunks__key__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/runs/{run_id}/chunk-result': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Chunk Result
+     * @description The typed result of a completed chunk run.
+     */
+    get: operations['chunk_result_api_runs__run_id__chunk_result_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/tokenizers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Tokenizers
+     * @description Embedding-model tokenizers the chunk lab can measure with, and their token limits.
+     */
+    get: operations['tokenizers_api_tokenizers_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/workspaces': {
     parameters: {
       query?: never;
@@ -620,6 +680,137 @@ export interface components {
       /** Cancelled */
       cancelled: boolean;
     };
+    /** Chunk */
+    Chunk: {
+      /** Id */
+      id: string;
+      /** Index */
+      index: number;
+      /**
+       * Text
+       * @description What the LLM sees
+       */
+      text: string;
+      /**
+       * Embed Text
+       * @description What gets vectorized (may add headers or questions)
+       */
+      embed_text: string;
+      /** Start */
+      start: number;
+      /** End */
+      end: number;
+      /** Pages */
+      pages?: number[];
+      /** Section Path */
+      section_path?: string[];
+      /** Meta */
+      meta?: {
+        [key: string]: unknown;
+      };
+    };
+    /**
+     * ChunkLabResult
+     * @description What a chunk run returns (its ``result``) and what the lab UI renders.
+     */
+    ChunkLabResult: {
+      /** Document Id */
+      document_id: string;
+      /**
+       * Parsed Key
+       * @description GET /parsed/{key}: the document that was chunked
+       */
+      parsed_key: string;
+      /**
+       * Key
+       * @description GET /chunks/{key}: the final chunks, after enrichers
+       */
+      key: string;
+      /**
+       * Chunk Key
+       * @description The chunker's own output, before enrichers
+       */
+      chunk_key: string;
+      /** Parser */
+      parser: string;
+      /** Transforms */
+      transforms?: string[];
+      /** Chunker */
+      chunker: string;
+      /** Chunker Params */
+      chunker_params?: {
+        [key: string]: unknown;
+      };
+      /** Enrichers */
+      enrichers?: string[];
+      /** Tokenizer */
+      tokenizer: string;
+      /**
+       * Label
+       * @default
+       */
+      label: string;
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean;
+      /** Steps */
+      steps?: {
+        [key: string]: unknown;
+      }[];
+      metrics: components['schemas']['ChunkMetrics'];
+      /**
+       * Trace
+       * @description How the chunker decided, e.g. the semantic distance curve
+       */
+      trace?: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** ChunkMetrics */
+    ChunkMetrics: {
+      /** Count */
+      count: number;
+      chars: components['schemas']['SizeStats'];
+      /**
+       * Seconds
+       * @description Chunking and enrichment time, when first computed
+       */
+      seconds: number;
+      /**
+       * Coverage
+       * @description Share of the document's text inside some chunk span
+       */
+      coverage: number;
+      /**
+       * Overlap Chars
+       * @description Characters covered by more than one chunk span
+       */
+      overlap_chars: number;
+      /**
+       * Unique Texts
+       * @description Distinct chunk texts (small-to-big repeats parents)
+       */
+      unique_texts: number;
+      /**
+       * Enriched
+       * @description Chunks per enricher
+       */
+      enriched?: {
+        [key: string]: number;
+      };
+      tokens: components['schemas']['TokenDiagnostics'];
+      /** Split Tables */
+      split_tables: components['schemas']['SplitTable'][];
+      /** Tables */
+      tables: number;
+      /** Orphan Headings */
+      orphan_headings: components['schemas']['OrphanHeading'][];
+      containment?: components['schemas']['Containment'] | null;
+      /** Flags */
+      flags?: components['schemas']['Flag'][];
+    };
     /** ComponentDescription */
     ComponentDescription: {
       meta: components['schemas']['ComponentMeta'];
@@ -680,6 +871,60 @@ export interface components {
       /** Tags */
       tags?: string[];
       requires?: components['schemas']['Requirements'];
+    };
+    /** Containment */
+    Containment: {
+      /** Goldset Id */
+      goldset_id: string;
+      /** Found */
+      found: number;
+      /** Total */
+      total: number;
+      /** Rate */
+      rate: number;
+      /**
+       * In Parse
+       * @description Quotes that survived parsing
+       */
+      in_parse: number;
+      /**
+       * Rate Of Parsed
+       * @description Of the quotes that survived parsing
+       */
+      rate_of_parsed: number;
+      /** Items */
+      items: components['schemas']['ContainmentItem'][];
+      /** Multi Evidence */
+      multi_evidence?: components['schemas']['ItemCoverage'][];
+    };
+    /** ContainmentItem */
+    ContainmentItem: {
+      /** Item Id */
+      item_id: string;
+      /** Question */
+      question: string;
+      /** Item Type */
+      item_type: string;
+      /** Evidence */
+      evidence: string;
+      /** Page */
+      page?: number | null;
+      /** In Parse */
+      in_parse: boolean;
+      /** Contained */
+      contained: boolean;
+      /**
+       * Chunk Ids
+       * @description Chunks whose text contains the quote
+       */
+      chunk_ids: string[];
+      /** Best Chunk */
+      best_chunk?: string | null;
+      /**
+       * Best Score
+       * @default 0
+       */
+      best_score: number;
     };
     /** ContentDoc */
     ContentDoc: {
@@ -869,6 +1114,23 @@ export interface components {
       /** Items */
       items: components['schemas']['EvidenceSurvival'][];
     };
+    /** Flag */
+    Flag: {
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: 'error' | 'warning' | 'info';
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'truncation' | 'split_table' | 'orphan_heading' | 'evidence' | 'tokenizer';
+      /** Message */
+      message: string;
+      /** Chunk Ids */
+      chunk_ids?: string[];
+    };
     /** GoldItem */
     GoldItem: {
       /** Id */
@@ -972,6 +1234,11 @@ export interface components {
        */
       chunker: components['schemas']['Slot'];
       /**
+       * Enrichers
+       * @description Applied in order to the chunks, before embedding
+       */
+      enrichers?: components['schemas']['Slot'][];
+      /**
        * @default {
        *       "id": "embedder.fastembed",
        *       "params": {}
@@ -1003,6 +1270,22 @@ export interface components {
        * Format: date-time
        */
       finished_at: string;
+    };
+    /**
+     * ItemCoverage
+     * @description Questions with several evidence quotes: are they all in one chunk?
+     */
+    ItemCoverage: {
+      /** Item Id */
+      item_id: string;
+      /** Question */
+      question: string;
+      /** Quotes */
+      quotes: number;
+      /** Together */
+      together: boolean;
+      /** Chunk Id */
+      chunk_id?: string | null;
     };
     /**
      * LatencyClass
@@ -1039,6 +1322,17 @@ export interface components {
        * @description True if the provider lists it now, False if not, None if unknown
        */
       available?: boolean | null;
+    };
+    /** OrphanHeading */
+    OrphanHeading: {
+      /** Chunk Id */
+      chunk_id: string;
+      /** Index */
+      index: number;
+      /** Heading */
+      heading: string;
+      /** Page */
+      page: number;
     };
     /** Page */
     Page: {
@@ -1185,6 +1479,7 @@ export interface components {
        *         "id": "chunker.recursive",
        *         "params": {}
        *       },
+       *       "enrichers": [],
        *       "embedder": {
        *         "id": "embedder.fastembed",
        *         "params": {}
@@ -1463,6 +1758,34 @@ export interface components {
       /** Document Id */
       document_id?: string | null;
     };
+    /** SizeStats */
+    SizeStats: {
+      /**
+       * Min
+       * @default 0
+       */
+      min: number;
+      /**
+       * Max
+       * @default 0
+       */
+      max: number;
+      /**
+       * Mean
+       * @default 0
+       */
+      mean: number;
+      /**
+       * Median
+       * @default 0
+       */
+      median: number;
+      /**
+       * P95
+       * @default 0
+       */
+      p95: number;
+    };
     /** Slot */
     Slot: {
       /** Id */
@@ -1471,6 +1794,24 @@ export interface components {
       params?: {
         [key: string]: unknown;
       };
+    };
+    /** SplitTable */
+    SplitTable: {
+      /** Element Index */
+      element_index: number;
+      /** Page */
+      page: number;
+      /** Preview */
+      preview: string;
+      /** Chunk Ids */
+      chunk_ids: string[];
+      /** Cut Mid Row */
+      cut_mid_row: boolean;
+      /**
+       * Rows Without Header
+       * @description Chunks holding rows but not the header
+       */
+      rows_without_header: string[];
     };
     /**
      * Stage
@@ -1508,6 +1849,101 @@ export interface components {
        * @default 1
        */
       header_rows: number;
+    };
+    /** TokenDiagnostics */
+    TokenDiagnostics: {
+      /** Tokenizer */
+      tokenizer: string;
+      /** Label */
+      label: string;
+      /** Model */
+      model: string;
+      /** Max Tokens */
+      max_tokens: number;
+      /** Approximate */
+      approximate: boolean;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Error
+       * @default
+       */
+      error: string;
+      /**
+       * Counts
+       * @description Tokens in each chunk's embed_text, chunk order
+       */
+      counts: number[];
+      /**
+       * Text Counts
+       * @description Tokens in each chunk's text (LLM side)
+       */
+      text_counts: number[];
+      stats: components['schemas']['SizeStats'];
+      /** Truncated */
+      truncated: components['schemas']['Truncation'][];
+    };
+    /** TokenizerSpec */
+    TokenizerSpec: {
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /**
+       * Model
+       * @description The embedding model this tokenizer belongs to
+       */
+      model: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'huggingface' | 'tiktoken' | 'approx';
+      /**
+       * Source
+       * @description Hugging Face repo or tiktoken encoding
+       * @default
+       */
+      source: string;
+      /**
+       * Max Tokens
+       * @description Tokens the model reads before silently truncating
+       */
+      max_tokens: number;
+      /**
+       * Special Tokens
+       * @description Tokens the model adds itself, e.g. [CLS] [SEP]
+       * @default 0
+       */
+      special_tokens: number;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+    };
+    /** Truncation */
+    Truncation: {
+      /** Chunk Id */
+      chunk_id: string;
+      /** Index */
+      index: number;
+      /** Tokens */
+      tokens: number;
+      /** Limit */
+      limit: number;
+      /** Lost Chars */
+      lost_chars: number;
+      /** Lost Fraction */
+      lost_fraction: number;
+      /**
+       * Lost Preview
+       * @description The start of the text the embedder never sees
+       */
+      lost_preview: string;
     };
     /** UsageToday */
     UsageToday: {
@@ -2422,6 +2858,88 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_chunks_api_chunks__key__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Chunk'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  chunk_result_api_runs__run_id__chunk_result_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChunkLabResult'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  tokenizers_api_tokenizers_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TokenizerSpec'][];
         };
       };
     };
