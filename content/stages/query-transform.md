@@ -35,6 +35,10 @@ Employees ask an HR assistant short, informal questions like "can I carry over l
 
 HyDE writes a policy-style hypothetical answer, which lands right next to the real clause.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline sends the question to the retriever **unchanged**. The Inspector shows this stage as skipped, so you can see where rewriting, HyDE or decomposition would slot in.
+
 ## In the lab (Phase 5)
 
 You will see the question, its hypothetical answer, and the gold passage plotted on the same embedding map, along with the generated query variants. You'll also see how each technique changes retrieval scores.

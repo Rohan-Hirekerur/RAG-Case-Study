@@ -28,6 +28,12 @@ Models produce plausible citations. A marker can point to a passage on a related
 
 An internal audit samples assistant answers and finds that 12% of citations point to passages that don't support the claim. Switching to structured quotes with automatic verification makes those failures visible at answer time, flagged before the user sees them.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline asks the model to cite sources as `[n]`, then checks every marker against the numbered sources in the prompt. Click a citation chip to jump to its source. A valid marker only proves that the source was in the prompt, not that it supports the claim.
+
+In the finance demo, the wrong answer *6.1%* is cited confidently.
+
 ## In the lab (Phase 7)
 
 Clicking a citation opens the source page with the supporting span highlighted. Citation precision and recall are measured for each strategy.

@@ -27,10 +27,10 @@ from scripts.samples.common import (
     MARGIN,
     PAGE_H,
     PAGE_W,
-    OutOfOrderTable,
     GoldItem,
     GoldSet,
     HeaderCell,
+    OutOfOrderTable,
     header_footer,
     styles,
 )

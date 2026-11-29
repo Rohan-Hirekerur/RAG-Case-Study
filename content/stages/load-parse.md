@@ -42,6 +42,16 @@ A plain text parser emits the numbers without their row and column labels, so re
 
 The fix is not a bigger model. It is a parser that preserves the table, plus a check that every number in the answer appears in the sources.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline uses **pypdf**, which reads the text layer in the order the file draws it. Open the *Load & Parse* panel in the Pipeline Inspector and compare the text with the PDF:
+
+- In the finance sample, the segment table looks normal on the page. But its cells are stored out of reading order, so pypdf returns a jumble of labels and numbers.
+- In the manual sample, the scanned troubleshooting page comes back empty, with a warning.
+- In the HR sample, a prompt injection hidden in white text appears in plain sight.
+
+The Evaluate panel then shows that the evidence for the table question was **lost here**, before any later stage had a chance.
+
 ## In the lab (Phase 2)
 
 You will see each parser's output beside the original page, with boxes for every element it detected. You'll compare two parsers word by word, and measure **fact survival**: the share of known key facts that come through the parser intact.

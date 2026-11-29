@@ -105,7 +105,10 @@ Settings covers provider and key status, quota meters, a privacy (local-only) mo
    - An async rate limiter keeps daily counters on disk and backs off and retries on HTTP 429. Fallback chains, a response cache (temperature 0) and an embedding cache (model + input type + text hash) all reduce calls.
    - The UI shows quota meters, and experiments show an estimated call budget before they run.
    - Ollama models are discovered automatically from `/api/tags`.
-6. **Evaluation that works the same whichever parser or chunker is chosen.** A gold item holds a question, a reference answer, evidence quotes, key facts, a page and a type (factoid, table, multi-hop or unanswerable). A chunk counts as relevant if it approximately contains the evidence or at least X% of the key facts. So a parser that scrambles a table *correctly* fails retrieval. The same matcher checks whether the evidence survives each stage, which feeds the failure-attribution funnel.
+6. **Evaluation that works the same whichever parser or chunker is chosen.** A gold item holds a question, a reference answer, evidence quotes, key facts, a page, a type (factoid, table, multi-hop, unanswerable or global) and an optional note on the trap it sets.
+   - A chunk counts as relevant if it approximately contains an evidence quote (normalised text, fuzzy partial match of 90 or more). So a parser that scrambles a table *correctly* fails retrieval.
+   - Key facts are not used for relevance, because short facts can all appear in scrambled text. They check the answer instead (key-fact recall).
+   - The same matcher checks whether the evidence survives each stage (parsed text, one chunk, top k, prompt, cited sources), which feeds the failure-attribution funnel.
 7. **Local model manager.** Models load lazily and are evicted least-recently-used under a memory budget. A bounded CPU thread pool (an `anyio` capacity limiter) keeps Docling and embedding work off the event loop. A prefetch script warms the HF cache.
 8. **Security of the app itself.** Uploads pass an allow-list with magic-byte checks, size and page caps, and parser timeouts. API keys live only on the server in `.env`. The API binds to localhost and CORS allows only the frontend origin. LLM and markdown output is always sanitized (never `bypassSecurityTrust*`), which is itself a governance lesson (OWASP LLM05).
 
@@ -197,6 +200,10 @@ Each phase ends with a demo you can run, and includes drafting the Learn content
   - **Technical manual:** labelled diagrams, part-number (SKU) tables, numbered procedures, safety warnings, one scanned page.
 - **Evaluation and UI:** the evidence matcher, Hit@k and MRR. Inspector v1 covers upload → live ingest progress → ask → one panel per stage with its output and timing.
 - **Demo:** ask a table question about the sample report and inspect every stage. The naive pipeline gets it wrong, which sets up Phase 2.
+- **As built:**
+  - Embeddings use FastEmbed (ONNX), so PyTorch is not needed yet.
+  - The finance table stores its cells in layered (shuffled) order. A column-by-column order was not enough, because a reasoning model re-aligned the columns by counting positions.
+  - The answer was 6.1% instead of 18.4%, with Hit@5 = 0 and the evidence lost at Load & Parse.
 
 **Phase 2 — Lab 1: Load & Parse**
 - **Build:**

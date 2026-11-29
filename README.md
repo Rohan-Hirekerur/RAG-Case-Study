@@ -27,19 +27,27 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] First-draft Learn content: overview plus all 12 stages
 - [x] Tests: 51 backend, 1 Ollama integration, 25 frontend unit, 4 Playwright end-to-end
 
-### Phase 1: Walking skeleton, naive RAG end to end (next)
+### Phase 1: Walking skeleton, naive RAG end to end (done)
 
-- [x] Baseline component for each stage: pypdf → recursive chunker → bge-small → Chroma → dense top-k → simple context → Groq, Gemini or Ollama → inline `[n]` citations
-- [x] LangGraph ingestion graph and naive query graph, with an event bridge and output caching
-- [x] Document upload and workspace documents API
-- [x] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, each with a golden set
-- [x] Evaluation skeleton: evidence matcher, Hit@k, MRR
+- [x] Baseline component for each stage: pypdf → recursive chunker → bge-small (FastEmbed) → Chroma → dense top-k → simple context → Groq, Gemini or Ollama → inline `[n]` citations
+- [x] LangGraph ingestion graph and naive query graph, with an event bridge and per-stage output caching
+- [x] Document upload and workspace documents API, sample import, golden sets, recipes, artifacts
+- [x] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, 26 golden questions
+- [x] Evaluation skeleton: evidence matcher, Hit@k, MRR, key-fact recall, evidence-survival funnel
 - [x] Pipeline Inspector v1: upload → live ingest → ask → one panel per stage with output and timing
-- [ ] Demo: the naive pipeline gets a table question wrong (this sets up Phase 2)
+- [x] Demo: the naive pipeline answers the finance table question wrong (6.1% instead of 18.4%), and the funnel shows the evidence was lost at Load & Parse
+- [x] Tests: 92 backend, 2 integration, 29 frontend unit, 6 Playwright end-to-end
+
+### Phase 2: Load & Parse lab (next)
+
+- [ ] Parsers: pdfplumber, Docling (OCR toggle), RapidOCR, the vision-LLM page parser (capped page count), Office/HTML via MarkItDown or Docling
+- [ ] Transforms: table format, header/footer removal, figure handling
+- [ ] Metrics: seconds/page, element counts, tables recovered, fact-survival, hidden-text flags
+- [ ] UI: element boxes over the page, parsed views (Raw / Markdown / Elements / Tables), A/B diff, license and egress badges
+- [ ] Demo: pypdf flattens the table and few facts survive; Docling keeps the structure. The VLM describes the chart, and OCR recovers the scanned page
 
 ### Later phases
 
-- [ ] 2: Load & Parse lab
 - [ ] 3: Chunking and enrichment lab
 - [ ] 4: Embedding and vector store labs
 - [ ] 5: Query transformation and retrieval labs
@@ -71,7 +79,15 @@ docker compose up -d --build      # API on :8000, Chroma on :8001
 cd frontend && npm install && npm start
 ```
 
-Open http://localhost:4200. The **Providers** page shows which model services are ready. The **Developer** page runs a simulated pipeline to check that live streaming works.
+Open http://localhost:4200. The **Pipeline Inspector** is the place to start: pick a sample document, ingest it, choose a golden question and see what every stage produced. The **Providers** page shows which model services are ready. The **Developer** page runs a simulated pipeline to check that live streaming works.
+
+The sample PDFs and golden sets in `samples/` are committed. To regenerate them (they are deterministic):
+
+```bash
+docker compose exec api python -m scripts.generate_samples
+```
+
+Without cloud keys, answers come from local Ollama, which takes a minute or more per question on a CPU. Answers at temperature 0 are cached, so asking again is instant.
 
 After editing `.env`, run `docker compose up -d` again so the API picks up the keys.
 

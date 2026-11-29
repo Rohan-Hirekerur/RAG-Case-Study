@@ -2,6 +2,43 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Phase 1: Walking skeleton, naive RAG end to end — 2026-11-29
+
+### Added
+
+- **Baseline components** (one per stage, each with a Learn card in `content/components/`):
+  - `parser.pypdf`, `chunker.recursive` (800/100), `embedder.fastembed` (bge-small-en v1.5, local ONNX, cached), `vector_store.chroma` (cosine HNSW);
+  - `retriever.dense` (top-5), `context_builder.simple` (numbered sources in a token budget), `generator.llm`, `citation.inline` (checks every `[n]`).
+- **LLM gateway** (`app/llm/gateway.py`): resolves `auto` to the first configured free cloud tier, otherwise Ollama. It applies the rate limiter, records usage, replays cached temperature-0 answers and streams tokens.
+- **Pipelines** (LangGraph):
+  - The ingestion graph (parse → chunk → embed → index) caches every stage by a content key, so re-ingesting is instant and changing one setting recomputes only what follows.
+  - The naive query graph emits an event for all 12 stages; the stages it doesn't use are marked as skipped, with the phase that adds them.
+  - An event bridge forwards `get_stream_writer()` events to the run's SSE stream.
+- **Documents API:**
+  - Upload with a PDF allow-list, magic-byte, size and page checks, and de-duplication.
+  - File download and delete, which also removes the document's vector collections.
+  - Sample import, golden sets, recipes (`recipes/naive.yaml`) and a paged artifacts endpoint.
+- **Sample corpus:** `scripts/generate_samples.py` writes three deterministic PDFs and golden sets with 26 questions (factoid, table, multi-hop, unanswerable, global):
+  - **finance:** an out-of-order segment table with merged and blank cells, a chart, footnotes, two columns, running headers;
+  - **HR:** PII, salary bands, per-page confidentiality labels, a hidden white-text prompt injection;
+  - **manual:** a diagram legend, a SKU table, a numbered procedure, a scanned page.
+- **Evaluation skeleton** (`app/eval/`): a normalised fuzzy evidence matcher, Hit@k, MRR, key-fact recall, and an evidence-survival funnel that names the stage where the evidence was first lost.
+- **Pipeline Inspector v1:**
+  - Choose a sample or upload a PDF, ingest it live, pick a golden question, choose a provider and model, and ask.
+  - One panel per stage: parsed pages, a chunk histogram, vectors, the index, ranked hits with evidence flags, the token budget and final prompt, the streamed answer, clickable citations, and metrics with the funnel.
+- **Learn content:** a "naive baseline" section on each of the 12 stage pages.
+- **Tests:** 92 backend unit and API tests, 2 integration tests (real bge-small and Ollama), 29 frontend unit tests and 6 Playwright tests, including the Phase 1 demo.
+
+### Notes
+
+- **Demo result:** asked for Cloud Services' FY2025 operating margin, naive RAG with `gemma4:e4b` answers **6.1%** with a confident `[1]`; the correct figure is 18.4%. Hit@5 is 0, and the funnel shows the evidence row never existed in pypdf's text.
+- **Building the demo:**
+  - A column-by-column table was not enough: gemma4 re-aligned the columns by counting positions. Even blank cells didn't stop it.
+  - The table now stores its cells in layered (shuffled) order, as design tools often do. Nothing in the text can recover it; the layout-aware parsers in Phase 2 can.
+- **Retrieval relevance uses evidence quotes only.** Key facts are used to check answers, because short facts such as "Cloud Services" and "18.4%" can both appear in scrambled text. This is recorded in the architecture document.
+- **Embeddings use FastEmbed (ONNX)** instead of sentence-transformers for now, so Phase 1 doesn't pull in PyTorch.
+- **Local generation is slow:** `gemma4:e4b` reasons before answering, so the first token takes about 80 s on this CPU. Cached answers replay instantly.
+
 ## Process — 2026-11-29
 
 - Added [CLAUDE.md](CLAUDE.md), the working guide every session follows:

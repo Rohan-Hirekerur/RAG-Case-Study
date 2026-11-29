@@ -32,6 +32,10 @@ The usual pattern is to retrieve 20–50 candidates cheaply, rerank them, and ke
 
 A compliance team searches policies where negation matters. Without reranking, the passage stating an exception ranks seventh and gets cut from the prompt. A cross-encoder moves it to first place, and the answer correctly notes the exception.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline keeps the retriever's order. The Inspector shows this stage as skipped.
+
 ## In the lab (Phase 6)
 
 A slope chart shows how each passage moves between the retriever's ranking and the reranker's, with the latency the reranker adds and the change in ranking quality.

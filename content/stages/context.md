@@ -35,6 +35,10 @@ A finance assistant switches to a model with a smaller context window, and the c
 
 Budget-aware packing, plus a "dropped passages" log, makes the cause visible.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline writes the retrieved chunks as numbered sources (`[1] (page 3)` and the text), best first, within a 2,000-token budget. Token counts are approximate (four characters per token). The panel shows the budget bar and the exact final prompt sent to the model.
+
 ## In the lab (Phase 6)
 
 A token budget bar shows the system prompt, each passage, the question and the space reserved for the answer. A viewer shows the final prompt, coloured by source, along with the passages that were dropped and why.

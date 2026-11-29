@@ -36,6 +36,16 @@ For each question, the playground checks whether the evidence survived each step
 
 Faithfulness and relevancy are scored by an LLM judge. Judges favour longer answers and answers in their own style. The playground shows the judge's prompt and reasoning, and suggests using a judge from a different model family than the generator.
 
+## In the naive baseline (Phase 1)
+
+Pick one of a sample's golden questions in the Inspector and the query is scored automatically:
+
+- **Hit@k** and **MRR** use the evidence matcher. A chunk counts only if it contains the gold evidence quote; scrambled text doesn't count.
+- **Key facts in the answer** is a cheap, judge-free correctness check.
+- **The evidence funnel** shows at which stage the evidence was first lost: parsed text, a single chunk, the top k, the prompt, the cited sources.
+
+In the finance table demo, every step reads 0/1 and the evidence was lost at Load & Parse.
+
 ## In the lab (Phase 9)
 
 You'll get a leaderboard of pipeline recipes, a quality-against-latency chart, one-stage-at-a-time comparisons, and the failure funnel. Each result drills down to the individual question's trace.

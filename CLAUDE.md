@@ -179,6 +179,10 @@ cd backend && uv add <pkg> && uv lock && cd .. && docker compose build api && do
 - **Docker Desktop may be stopped** after a reboot: `open -a Docker`, wait for `docker info`.
 - **`BrokenPipeError`** when piping a script into `head` is harmless.
 - **Gemini model IDs change often:** use the `gemini-flash-latest` alias. Groq and Gemini models are discovered live once a key exists.
+- **`uv add` on the host** tries to sync for macOS and fails. Use `uv add --no-sync <pkg>`, then rebuild the image.
+- **Samples are deterministic and committed.** After changing `scripts/samples/`, run `python -m scripts.generate_samples` in the container. `test_samples.py` fails if the committed files are stale. Re-import the sample in the UI, because new bytes mean a new document.
+- **Local answers are slow:** `gemma4:e4b` reasons first, so the first token takes about 80 s. E2E tests rely on the temperature-0 response cache; a cache miss needs a timeout of several minutes.
+- **Playwright and `mat-select`:** the outlined field's floating label intercepts clicks. Open it with `focus()` + `Enter`, inside `expect(...).toPass()`.
 
 ---
 

@@ -38,6 +38,10 @@ A pilot runs on a large hosted model with excellent results. Legal then rules th
 
 Run on the same context, the local model is less faithful on multi-part questions. The fix is in earlier stages: better reranking and smaller, cleaner context help the smaller model more than the larger one.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline sends the prompt to a chat model through the provider gateway. **Auto** picks the first configured free cloud tier (Groq, then Gemini) and falls back to local Ollama (`gemma4:e4b`). Tokens stream into the panel as they arrive. Temperature-0 answers are cached, so repeating a question costs no quota. The panel shows whether the text left the machine.
+
 ## In the lab (Phase 7)
 
 Several models answer the same context side by side, with live streaming, latency, token counts, faithfulness scores and data-policy labels. A built-in unanswerable question shows which models hallucinate.

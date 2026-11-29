@@ -30,6 +30,10 @@ A field technician asks, "Torque spec for bracket XJ-4500-B?". Dense search retu
 
 Hybrid search with reciprocal rank fusion gets both the conceptual and the exact match.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline uses **dense top-5**: it embeds the question and returns the five nearest chunks. With a golden question selected, each hit is marked *contains the evidence* or *no evidence*. This is how Hit@k and MRR are computed.
+
 ## In the lab (Phase 5)
 
 You will see ranked results with scores, highlighted on the original pages, and how much different strategies' results overlap. Each strategy is scored with recall@k and MRR against questions with known answers.

@@ -36,6 +36,10 @@ A technical manual's maintenance procedure has eight numbered steps, and step 5 
 
 Structure-aware chunking keeps the whole procedure in one chunk. The parent–child approach searches individual steps but returns the entire procedure.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline uses a **recursive character splitter**: 800 characters with 100 characters of overlap, breaking at blank lines, then line breaks, then spaces. The Inspector shows every chunk with its pages and a size histogram. Look for chunks that start in the middle of a table, or that mix the running header with body text.
+
 ## In the lab (Phase 3)
 
 You will see chunk boundaries drawn over the text and the page, and a size histogram against each embedding model's token limit. Warnings flag tables split across chunks. You'll also measure **evidence containment**: how often a known answer sits entirely inside one chunk.

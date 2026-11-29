@@ -36,6 +36,10 @@ The embedding model defines similarity for your corpus:
 
 An HR knowledge base serves employees in five countries, and the first model chosen is English-only. Questions in Spanish retrieve unrelated English passages, and the system answers from them confidently. A multilingual model fixes retrieval without changing any other stage.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline embeds each chunk locally with **bge-small-en v1.5** (384 dimensions) through FastEmbed and ONNX Runtime. No text leaves the machine. Queries get bge's instruction prefix; documents don't. Vectors are cached by model and text, so re-ingesting is instant. The Inspector warns when a chunk is longer than the model's 512-token input limit, because the end of that chunk is silently cut off.
+
 ## In the lab (Phase 4)
 
 You will see the same chunks mapped in 2-D under different models, with your question plotted among them. You'll compare top results between models, see each model's typical score range (which is why fixed similarity thresholds don't transfer), and estimate storage at enterprise scale.

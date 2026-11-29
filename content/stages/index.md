@@ -39,6 +39,10 @@ The database also decides how **metadata filters** behave (pre-filter or post-fi
 
 A support platform scales from 50,000 to 20 million chunks and keeps its prototype's index settings. Latency stays low, but recall quietly drops. Answers get vaguer, and nobody connects it to the index until ANN results are measured against exact search.
 
+## In the naive baseline (Phase 1)
+
+The naive pipeline stores the vectors in **Chroma** with cosine distance (an HNSW index). The collection name is derived from every upstream setting, so a different parser, chunker or embedder builds a new index instead of mixing incompatible vectors.
+
 ## In the lab (Phase 4)
 
 The Index Lab plots recall against latency and memory for different index types and settings, using a public benchmark. You'll also see how metadata filters, such as per-department access, change results.
