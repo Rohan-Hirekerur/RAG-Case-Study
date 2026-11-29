@@ -3,14 +3,47 @@
 from __future__ import annotations
 
 import io
+import threading
+import zipfile
 from pathlib import PurePath
-from typing import ClassVar
+from typing import Any, BinaryIO, ClassVar
 
 from app.components.base import Parser
 from app.components.parsers.markdown_blocks import markdown_blocks
 from app.core.builder import DocumentBuilder
 from app.core.documents import ParsedDocument
 from app.registry import ComponentMeta, CostClass, Egress, LatencyClass, Stage, register_component
+
+_PATCH_LOCK = threading.Lock()
+_patched = False
+
+
+def _guard_docx_preprocessing() -> None:
+    """Work around a MarkItDown 0.1.9 bug: its DOCX math pre-processing can strip the XML
+    namespaces from word/document.xml, after which mammoth reports "Could not find the body
+    element". Keep the pre-processed file only if it still has a body; otherwise use the
+    original bytes (losing only OMML-to-LaTeX conversion of equations)."""
+    global _patched
+    with _PATCH_LOCK:
+        if _patched:
+            return
+        from markitdown.converters import _docx_converter
+
+        original = _docx_converter.pre_process_docx
+
+        def safe(stream: BinaryIO) -> Any:
+            data = stream.read()
+            processed = original(io.BytesIO(data))
+            try:
+                with zipfile.ZipFile(processed) as archive:
+                    intact = b"<w:body" in archive.read("word/document.xml")
+            except (KeyError, zipfile.BadZipFile):
+                intact = False
+            processed.seek(0)
+            return processed if intact else io.BytesIO(data)
+
+        _docx_converter.pre_process_docx = safe  # type: ignore[assignment]
+        _patched = True
 
 
 @register_component
@@ -19,11 +52,12 @@ class MarkItDownParser(Parser):
     meta = ComponentMeta(
         id="parser.markitdown",
         stage=Stage.PARSER,
+        version="2",  # DOCX pre-processing guard, blank table headers
         name="MarkItDown (Office and HTML to Markdown)",
         summary=(
             "Converts Word, PowerPoint, Excel and HTML to Markdown using each format's own "
-            "structure (headings, lists, tables, one page per slide). PDFs get plain pdfminer "
-            "text."
+            "structure (headings, lists, tables, one page per slide). PDFs go through "
+            "pdfplumber with word-aligned table detection, falling back to plain pdfminer text."
         ),
         pros=[
             "Office and HTML structure comes for free: real headings and real tables",
@@ -32,7 +66,7 @@ class MarkItDownParser(Parser):
         ],
         cons=[
             "No positions or boxes, so there is nothing to highlight on a page",
-            "PDF support is plain text with no table detection",
+            "PDFs get no headings or element types, and no OCR for scans",
             "Images and charts are dropped unless an LLM captioner is configured",
         ],
         best_for=["Word, PowerPoint, Excel and HTML sources", "Wikis and intranet exports"],
@@ -47,6 +81,8 @@ class MarkItDownParser(Parser):
 
     def parse(self, data: bytes, filename: str) -> ParsedDocument:
         from markitdown import MarkItDown, StreamInfo
+
+        _guard_docx_preprocessing()
 
         extension = PurePath(filename).suffix.lower() or ".pdf"
         if data.startswith(b"%PDF"):

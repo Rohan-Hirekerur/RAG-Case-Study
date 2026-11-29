@@ -213,6 +213,21 @@ Each phase ends with a demo you can run, and includes drafting the Learn content
   - Metrics: seconds/page, element counts, tables recovered, **fact-survival**, hidden-text flags.
   - UI: element boxes over the page, parsed views (Raw / Markdown / Elements / Tables), A/B diff, license and egress badges.
 - **Demo:** pypdf flattens the table and few facts survive; Docling keeps the structure. The VLM describes the chart, and OCR recovers the scanned page.
+- **As built** (see [ADR 0005](adr/0005-parsers-transforms-and-parse-lab.md)):
+  - Every parser builds typed elements with `DocumentBuilder`; tables keep their grid, and OCR lines keep a confidence. Transforms are an ordered list of slots after the parser, each step cached by a chained content key, shared by ingest and the lab's `parse` run.
+  - Fact survival on the samples (distinct gold quotes found in the parsed text):
+
+    | Parser | Finance | HR | Manual | Seconds per page |
+    |---|---|---|---|---|
+    | pypdf | 5/8 | 7/7 | 5/7 | ~0.01–0.07 |
+    | pdfplumber | 7/8 | 7/7 | 5/7 | ~0.1 |
+    | RapidOCR (scanned pages only) | 7/8 | 7/7 | **7/7** | ~0.1, ~1 on the OCR'd page |
+    | Docling (OCR on) | 7/8 | 7/7 | **7/7** | 2–7 |
+    | Vision LLM (page 4, gemma4) | **8/8** | – | – | ~100 for the page (cached after) |
+
+    pdfplumber and Docling recover the scrambled table; only the vision model reads the chart's "Q3 331.2"; every parser, Docling included, passes the HR page's white-text injection on, which the hidden-text scan flags.
+  - MarkItDown 0.1.9 uses pdfplumber for PDFs. Its DOCX math pre-processing can strip XML namespaces, so the parser keeps the original file when that happens.
+  - The VLM parser and the vision-caption figure transform go through `LLMGateway.resolve_vision`: Gemini, then OpenRouter, then Ollama (gemma4 accepts images).
 
 **Phase 3 — Lab 2: Chunking and enrichment**
 - **Build:**

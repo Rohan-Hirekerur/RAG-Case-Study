@@ -134,6 +134,52 @@ def test_markdown_blocks() -> None:
     assert blocks[6].page == 2
 
 
+def test_blank_markdown_header_row_is_replaced() -> None:
+    (block,) = markdown_blocks("|  |  |\n|---|---|\n| City | Rate |\n| Paris | $120 |")
+    assert block.table is not None
+    assert block.table.rows == [["City", "Rate"], ["Paris", "$120"]]
+    assert block.table.header_rows == 1
+
+
+def test_office_files(settings: Settings) -> None:
+    """DOCX through MarkItDown (with its pre-processing guard) and PPTX one page per slide."""
+    import io
+
+    from docx import Document
+    from pptx import Presentation
+
+    registry.discover()
+    doc = Document()
+    doc.add_heading("Expenses", 1)
+    doc.add_paragraph("Per diem is $95.")
+    table = doc.add_table(rows=2, cols=2)
+    for (r, c), text in {(0, 0): "City", (0, 1): "Rate", (1, 0): "Paris", (1, 1): "$120"}.items():
+        table.cell(r, c).text = text
+    docx = io.BytesIO()
+    doc.save(docx)
+    parsed: Any = registry.create("parser.markitdown", {}, settings).parse(  # type: ignore[attr-defined]
+        docx.getvalue(), "expenses.docx"
+    )
+    assert [e.type for e in parsed.elements] == [
+        ElementType.TITLE,
+        ElementType.PARAGRAPH,
+        ElementType.TABLE,
+    ]
+    assert parsed.elements[2].table.rows == [["City", "Rate"], ["Paris", "$120"]]
+
+    deck = Presentation()
+    for title in ("Q1 results", "Q2 outlook"):
+        slide = deck.slides.add_slide(deck.slide_layouts[1])
+        slide.shapes.title.text = title
+    pptx = io.BytesIO()
+    deck.save(pptx)
+    slides: Any = registry.create("parser.markitdown", {}, settings).parse(  # type: ignore[attr-defined]
+        pptx.getvalue(), "deck.pptx"
+    )
+    assert [p.number for p in slides.pages] == [1, 2]
+    assert [(e.page, e.text) for e in slides.elements] == [(1, "Q1 results"), (2, "Q2 outlook")]
+
+
 def test_page_spec() -> None:
     assert parse_page_spec("1, 3-4,9", 5) == [1, 3, 4]
     assert parse_page_spec("x,0", 5) == []

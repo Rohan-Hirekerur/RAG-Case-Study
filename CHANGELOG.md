@@ -2,6 +2,43 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Phase 2: Load & Parse lab — 2026-11-29
+
+### Added
+
+- **Parsers** (each with a Learn card in `content/components/`):
+  - `parser.pdfplumber`: reading order from character positions, two-column detection, ruled tables kept as grids, headings, running headers and footers, image placeholders.
+  - `parser.rapidocr`: PaddleOCR models on ONNX Runtime. Pages without a text layer are OCR'd (or every page, as an option), with a confidence per line.
+  - `parser.docling`: ML layout model, TableFormer (fast or accurate), optional RapidOCR, and native DOCX, PPTX, XLSX and HTML.
+  - `parser.vlm`: renders the most visual pages (or chosen ones) and asks a vision model for Markdown, with a strict page cap. Uses Gemini, OpenRouter or gemma4 on Ollama, through the gateway's rate limits and response cache.
+  - `parser.markitdown`: Office and HTML to Markdown, one page per slide.
+- **Transforms**, an ordered list after the parser, each step cached separately:
+  - `transform.table_format`: Markdown, HTML, flattened or one sentence per row;
+  - `transform.header_footer`: by the parser's labels, or lines repeated at page edges;
+  - `transform.figures`: keep, drop, OCR or vision-LLM caption.
+- **Shared building blocks:** `DocumentBuilder`, `TableData` and renderers, and Markdown-to-elements splitting. `Element` gains `table`, `level` and `confidence`. `Parser.formats` and `Parser.aparse(…, ParseContext)` are new, and `LLMGateway.resolve_vision` accepts image content blocks.
+- **Uploads** accept DOCX, PPTX, XLSX and HTML. The type is checked by content, macros and zip bombs are refused, and non-PDF files download as sandboxed attachments.
+- **Parse Lab backend:**
+  - The `parse` run kind and a typed `ParseLabResult`, also at `GET /api/runs/{id}/parse-result`.
+  - `GET /api/parsed/{key}`, cached page images at `GET /api/documents/{id}/pages/{n}/image`, and `GET /api/documents/{id}/hidden-text`.
+  - Metrics: seconds per page, element and source counts, tables with a grid, **fact survival** against the golden set, and **hidden-text flags** (white, tiny or off-page text), each saying whether the parser passed it on.
+- **Load & Parse Playground:** document picker (samples or any supported upload), parser picker with egress, license, speed and format badges and pros and cons, schema-driven settings, transform toggles. Results show the page with clickable element boxes and the Raw, Markdown, Elements and Tables views.
+- **Compare tab:** two configurations on one document, with a metric table, a per-fact kept/lost table, a line diff (raw or Markdown) and both results side by side.
+- **Learn content:** the Load & Parse stage page now describes the lab and the measured results. [ADR 0005](docs/adr/0005-parsers-transforms-and-parse-lab.md) records the design.
+- **Tests:** 119 backend unit and API tests, 3 integration tests (now including Docling with real models), 35 frontend unit tests and 4 new Playwright tests (`e2e/phase2.spec.ts`).
+
+### Notes
+
+- **Demo results:**
+  - Finance fact survival is 5/8 with pypdf and 7/8 with pdfplumber or Docling, which recover the scrambled table.
+  - Only the vision model reads the chart's "Q3 331.2" (8/8). On local gemma4 that takes about 100 s, and repeat runs replay from cache.
+  - RapidOCR and Docling recover the manual's scanned page (7/7, against 5/7).
+  - Every parser, Docling included, passes the HR white-text injection on, and the lab flags it.
+- **Image size:** CPU-only PyTorch (for Docling) adds about 2 GB. Docling's models (about 570 MB) live in the `hf-cache` volume; RapidOCR's are baked into the image.
+- **MarkItDown 0.1.9 bug:** its DOCX math pre-processing can strip XML namespaces, so the parser keeps the original file in that case. Its PDF path now uses pdfplumber, not plain pdfminer.
+- **Honest timings:** parse time is measured inside the worker thread, so a run queued behind another no longer reports inflated seconds per page.
+- **Table format and matching:** "one sentence per row" lowers literal fact survival (7/8 to 5/8 on finance) although no facts are lost, because quotes no longer match word for word.
+
 ## Phase 1 fix: empty answers from thinking models — 2026-11-29
 
 ### Fixed

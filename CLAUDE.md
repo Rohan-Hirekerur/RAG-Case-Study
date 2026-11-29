@@ -143,6 +143,7 @@ docker compose exec api pytest -q tests/unit/test_x.py   # narrow first
 docker compose exec api pytest -m integration            # real Ollama
 docker compose exec api sh -c "ruff format . && ruff check . && mypy app scripts"
 docker compose exec api python -m scripts.smoke_providers [--ping]
+docker compose exec api python -m scripts.try_parser parser.pdfplumber finance ['{"param": 1}']  # elements + fact survival
 
 # Frontend checks
 cd frontend
@@ -182,6 +183,10 @@ cd backend && uv add <pkg> && uv lock && cd .. && docker compose build api && do
 - **`uv add` on the host** tries to sync for macOS and fails. Use `uv add --no-sync <pkg>`, then rebuild the image.
 - **Samples are deterministic and committed.** After changing `scripts/samples/`, run `python -m scripts.generate_samples` in the container. `test_samples.py` fails if the committed files are stale. Re-import the sample in the UI, because new bytes mean a new document.
 - **Thinking models and `max_tokens`:** `gemma4:e4b` reasons silently by default, and those tokens count against `max_tokens`. It can use the whole budget and return an empty answer. The generator's `reasoning` param (default `off`) controls this through `ChatOllama(reasoning=…)`, and the gateway flags `finish_reason == "length"`. With reasoning off, a local answer takes about 25–70 s on this CPU. E2E tests rely on the temperature-0 response cache.
+- **Parser heuristics and the cache:** parsed output is cached by component version. After changing a parser's or transform's logic, bump its `meta.version`, or the lab keeps showing old results.
+- **MarkItDown 0.1.9** can strip namespaces from DOCX XML while pre-processing math; `parser.markitdown` guards against it. Re-check the guard when upgrading MarkItDown.
+- **Docling** loads about 1–2 GB of models on first use (cached in the `hf-cache` volume) and takes several seconds per page. Its test is marked `integration`.
+- **E2E and samples:** `phase1.spec.ts` re-uploads the manual's bytes and then removes them, which deletes the imported manual sample. Later tests should import samples through `page.request.post('/api/samples/<id>/import')` rather than relying on UI state.
 - **Playwright and `mat-select`:** the outlined field's floating label intercepts clicks. Open it with `focus()` + `Enter`, inside `expect(...).toPass()`.
 
 ---

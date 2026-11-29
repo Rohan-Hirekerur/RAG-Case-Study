@@ -46,6 +46,11 @@ def _table(lines: list[str]) -> TableData:
             header_rows = index if index else 0
             continue
         rows.append(_cells(line))
+    # Converters such as mammoth emit a blank header row when the source table has none marked;
+    # the first real row is then the header.
+    if header_rows == 1 and rows and not any(rows[0]):
+        rows = rows[1:]
+        header_rows = 1 if len(rows) > 1 else 0
     return TableData(rows=rows, header_rows=header_rows)
 
 

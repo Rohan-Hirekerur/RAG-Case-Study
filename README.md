@@ -38,17 +38,25 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] Demo: the naive pipeline answers the finance table question wrong (15.2% instead of 18.4%), and the funnel shows the evidence was lost at Load & Parse
 - [x] Tests: 95 backend, 2 integration, 30 frontend unit, 6 Playwright end-to-end
 
-### Phase 2: Load & Parse lab (next)
+### Phase 2: Load & Parse lab (done)
 
 - [x] Parsers: pdfplumber, Docling (OCR toggle), RapidOCR, the vision-LLM page parser (capped page count), Office/HTML via MarkItDown or Docling
 - [x] Transforms: table format, header/footer removal, figure handling
 - [x] Metrics: seconds/page, element counts, tables recovered, fact-survival, hidden-text flags
 - [x] UI: element boxes over the page, parsed views (Raw / Markdown / Elements / Tables), A/B diff, license and egress badges
-- [ ] Demo: pypdf flattens the table and few facts survive; Docling keeps the structure. The VLM describes the chart, and OCR recovers the scanned page
+- [x] Demo: pypdf flattens the table and few facts survive (5/8); pdfplumber and Docling keep it (7/8). The VLM reads the chart (8/8), OCR recovers the scanned page (7/7), and the hidden HR injection is flagged
+- [x] Tests: 119 backend, 3 integration, 35 frontend unit, 10 Playwright end-to-end
+
+### Phase 3: Chunking and enrichment lab (next)
+
+- [ ] All the chunkers from the catalogue. The semantic chunker is our own code so the distance curve can be shown
+- [ ] Enrichers: breadcrumb, LLM contextual summary, hypothetical questions
+- [ ] Diagnostics: tokens per embedder tokenizer, silent-truncation warnings, split tables, orphan headings, evidence-containment
+- [ ] UI: chunk overlays, histogram against the token-limit line, distance curve with threshold, `text` vs `embed_text` inspector, A/B compare
+- [ ] Demo: fixed-size chunking cuts the table mid-row and gets flagged; structure-aware chunking keeps it whole, and containment rises
 
 ### Later phases
 
-- [ ] 3: Chunking and enrichment lab
 - [ ] 4: Embedding and vector store labs
 - [ ] 5: Query transformation and retrieval labs
 - [ ] 6: Reranking and context-building labs
@@ -79,7 +87,7 @@ docker compose up -d --build      # API on :8000, Chroma on :8001
 cd frontend && npm install && npm start
 ```
 
-Open http://localhost:4200. The **Pipeline Inspector** is the place to start: pick a sample document, ingest it, choose a golden question and see what every stage produced. The **Providers** page shows which model services are ready. The **Developer** page runs a simulated pipeline to check that live streaming works.
+Open http://localhost:4200. The **Pipeline Inspector** is the place to start: pick a sample document, ingest it, choose a golden question and see what every stage produced. The **Load & Parse** lab compares parsers on PDFs, Word, PowerPoint, Excel and HTML files. The **Providers** page shows which model services are ready. The **Developer** page runs a simulated pipeline to check that live streaming works.
 
 The sample PDFs and golden sets in `samples/` are committed. To regenerate them (they are deterministic):
 

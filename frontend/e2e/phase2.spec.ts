@@ -22,11 +22,13 @@ async function pick(page: Page, testId: string, option: RegExp): Promise<void> {
   }).toPass({ timeout: 30_000 });
 }
 
-async function useDocument(page: Page, name: RegExp, sampleButton: RegExp): Promise<void> {
-  const add = page.getByRole('button', { name: sampleButton });
-  if (await add.isVisible()) {
-    await add.click();
-  }
+/** Import a bundled sample (idempotent) before the page loads, then select it in the lab. */
+async function importSample(page: Page, sampleId: string): Promise<void> {
+  const response = await page.request.post(`/api/samples/${sampleId}/import`);
+  expect(response.ok()).toBeTruthy();
+}
+
+async function useDocument(page: Page, name: RegExp): Promise<void> {
   await pick(page, 'lab-document', name);
 }
 
@@ -37,8 +39,9 @@ async function parse(page: Page): Promise<void> {
 
 test('pypdf loses the finance table; pdfplumber keeps it', async ({ page }) => {
   test.setTimeout(180_000);
+  await importSample(page, 'finance');
   await openPlayground(page);
-  await useDocument(page, /halcyon-annual-report-2025/, /finance sample/);
+  await useDocument(page, /halcyon-annual-report-2025/);
 
   await pick(page, 'parser-select', /pypdf/);
   await parse(page);
@@ -66,8 +69,9 @@ test('pypdf loses the finance table; pdfplumber keeps it', async ({ page }) => {
 
 test('the hidden prompt injection in the HR policies is flagged', async ({ page }) => {
   test.setTimeout(120_000);
+  await importSample(page, 'hr');
   await openPlayground(page);
-  await useDocument(page, /halcyon-hr-policies/, /hr sample/i);
+  await useDocument(page, /halcyon-hr-policies/);
   await pick(page, 'parser-select', /pdfplumber/);
   await parse(page);
   await expect(page.getByTestId('hidden-text')).toContainText('1/1');
@@ -77,8 +81,9 @@ test('the hidden prompt injection in the HR policies is flagged', async ({ page 
 test('the vision model reads the chart that text parsers cannot', async ({ page }) => {
   // gemma4 on a CPU takes one to two minutes for a page; temperature-0 answers are cached.
   test.setTimeout(420_000);
+  await importSample(page, 'finance');
   await openPlayground(page);
-  await useDocument(page, /halcyon-annual-report-2025/, /finance sample/);
+  await useDocument(page, /halcyon-annual-report-2025/);
   await pick(page, 'parser-select', /Vision LLM/);
   await page.getByRole('textbox', { name: 'Pages' }).fill('4');
   await page.getByTestId('run-parse').click();
@@ -89,10 +94,11 @@ test('the vision model reads the chart that text parsers cannot', async ({ page 
 
 test('Compare: OCR recovers the scanned page that pdfplumber leaves empty', async ({ page }) => {
   test.setTimeout(180_000);
+  await importSample(page, 'manual');
   await page.goto('/labs/load-parse');
   await page.getByRole('tab', { name: 'Compare' }).click();
   await expect(page.getByTestId('run-compare')).toBeVisible();
-  await useDocument(page, /aquapure-x200-manual/, /manual sample/i);
+  await useDocument(page, /aquapure-x200-manual/);
   await pick(page, 'parser-select-A', /pdfplumber/);
   await pick(page, 'parser-select-B', /RapidOCR/);
   await page.getByTestId('run-compare').click();
