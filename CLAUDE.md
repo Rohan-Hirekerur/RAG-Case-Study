@@ -188,6 +188,12 @@ cd backend && uv add <pkg> && uv lock && cd .. && docker compose build api && do
 - **Docling** loads about 1–2 GB of models on first use (cached in the `hf-cache` volume) and takes several seconds per page. Its test is marked `integration`.
 - **E2E and samples:** `phase1.spec.ts` re-uploads the manual's bytes and then removes them, which deletes the imported manual sample. Later tests should import samples through `page.request.post('/api/samples/<id>/import')` rather than relying on UI state.
 - **Playwright and `mat-select`:** the outlined field's floating label intercepts clicks. Open it with `focus()` + `Enter`, inside `expect(...).toPass()`.
+- **Fields with defaults are optional in the generated TS types** (`Chunk.pages`, `Slot.params`, `ChunkMetrics.flags`…). Use `?.` / `?? []` in templates, or `ng build` fails with TS2532.
+- **Fuzzy matching is unsafe for short quotes:** `partial_ratio` matched "Q3 331.2" to "338.3 331.2". The matcher requires an exact match below 24 normalised characters; keep golden quotes long enough to be distinctive.
+- **Tokenizers download on first use** (a few hundred KB each, into the `hf-cache` volume). Unit tests use the `gemini` (approximate) tokenizer to stay offline; real-tokenizer tests are `integration`.
+- **Chunk spans mean "what is embedded".** Small-to-big chunkers widen `text` into `meta["window"]`; propositions keep the passage span. New chunkers must follow this or the diagnostics lie (ADR 0006).
+- **Screenshots of long pages:** the app scrolls inside its own container, so `fullPage: true` captures only the viewport. Set a tall viewport first (see `shot()` in `e2e/phase3.spec.ts`).
+- **LLM chunk techniques on local gemma4** take about 30–60 s per call (the contextual enricher sends the whole document each time). Use `only_chunks` / `max_passages` to keep experiments small.
 
 ---
 
