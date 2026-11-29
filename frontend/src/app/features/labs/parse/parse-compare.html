@@ -1,0 +1,175 @@
+<div class="surface-card setup">
+  <app-lab-document [disabled]="busy()" />
+  <div class="configs">
+    <div class="configs__col">
+      <h3><span class="tag tag--a">A</span></h3>
+      <app-parse-config
+        label="A"
+        [parsers]="store.parsers.value() ?? []"
+        [transforms]="store.transforms.value() ?? []"
+        [format]="store.format()"
+        [disabled]="busy()"
+        [(config)]="store.configA"
+      />
+    </div>
+    <div class="configs__col">
+      <h3><span class="tag tag--b">B</span></h3>
+      <app-parse-config
+        label="B"
+        [parsers]="store.parsers.value() ?? []"
+        [transforms]="store.transforms.value() ?? []"
+        [format]="store.format()"
+        [disabled]="busy()"
+        [(config)]="store.configB"
+      />
+    </div>
+  </div>
+  <div class="actions">
+    <button
+      mat-flat-button
+      type="button"
+      data-testid="run-compare"
+      [disabled]="!store.documentId() || busy()"
+      (click)="compare()"
+    >
+      <mat-icon>compare</mat-icon> Compare A and B
+    </button>
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="swap()">
+      <mat-icon>swap_horiz</mat-icon> Swap
+    </button>
+    <button mat-button type="button" [disabled]="busy()" (click)="copyFromPlayground()">
+      Copy the Playground's settings into A
+    </button>
+  </div>
+  @if (busy()) {
+    <div class="progress" role="status">
+      <mat-progress-bar mode="indeterminate" />
+      <p class="muted">A: {{ progress('a') }} · B: {{ progress('b') }}</p>
+    </div>
+  }
+  @for (message of errors(); track $index) {
+    <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+  }
+</div>
+
+@if (both(); as pair) {
+  <section class="surface-card" aria-labelledby="cmp-metrics">
+    <h3 id="cmp-metrics">Metrics</h3>
+    <div class="table-scroll">
+      <table class="cmp" data-testid="compare-metrics">
+        <thead>
+          <tr>
+            <th></th>
+            <th><span class="tag tag--a">A</span> {{ shortId(pair.a.result.parser) }}</th>
+            <th><span class="tag tag--b">B</span> {{ shortId(pair.b.result.parser) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.label) {
+            <tr>
+              <th scope="row">{{ row.label }}</th>
+              <td [class.win]="row.winner === 'a'">{{ row.a }}</td>
+              <td [class.win]="row.winner === 'b'">{{ row.b }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">
+      Transforms: A {{ transformsLabel(pair.a) }} · B {{ transformsLabel(pair.b) }}
+    </p>
+  </section>
+
+  @if (facts().length) {
+    <section class="surface-card" aria-labelledby="cmp-facts">
+      <h3 id="cmp-facts">Gold facts after parsing</h3>
+      <div class="table-scroll">
+        <table class="cmp cmp--facts" data-testid="compare-facts">
+          <thead>
+            <tr>
+              <th>Evidence quote</th>
+              <th><span class="tag tag--a">A</span></th>
+              <th><span class="tag tag--b">B</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of facts(); track $index) {
+              <tr [class.differs]="f.a !== f.b">
+                <td>
+                  <q>{{ f.evidence }}</q> <span class="muted">· {{ f.type }}</span>
+                </td>
+                <td [class.ok]="f.a" [class.lost]="!f.a">{{ f.a ? '✓ kept' : '✗ lost' }}</td>
+                <td [class.ok]="f.b" [class.lost]="!f.b">{{ f.b ? '✓ kept' : '✗ lost' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (diff(); as d) {
+    <section class="surface-card" aria-labelledby="cmp-diff">
+      <div class="diff-head">
+        <h3 id="cmp-diff">
+          Text diff
+          <span class="muted small" data-testid="diff-counts"
+            >−{{ d.removed }} lines only in A · +{{ d.added }} lines only in B</span
+          >
+        </h3>
+        <mat-button-toggle-group
+          [value]="diffMode()"
+          (change)="diffMode.set($event.value)"
+          aria-label="Diff what"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="raw">Raw text</mat-button-toggle>
+          <mat-button-toggle value="markdown">Markdown</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      @if (d.truncated) {
+        <p class="muted small">The documents are too long to align; showing both in full.</p>
+      }
+      <div class="diff" data-testid="diff" role="region" aria-label="Line differences">
+        @for (line of d.shown; track $index) {
+          @if (line.op === 'gap') {
+            <span class="gap">··· {{ line.count }} unchanged lines ···</span>
+          } @else {
+            <span [class]="'l l--' + line.op"
+              ><span class="l__sign" aria-hidden="true">{{
+                line.op === 'add' ? '+' : line.op === 'del' ? '−' : ' '
+              }}</span
+              >{{ line.text }}</span
+            >
+          }
+        }
+      </div>
+    </section>
+  }
+
+  <section class="side-by-side" aria-label="Both results">
+    <div class="surface-card">
+      <h3><span class="tag tag--a">A</span> {{ pair.a.doc.parser_id }}</h3>
+      <app-parse-result
+        [result]="pair.a.result"
+        [doc]="pair.a.doc"
+        [documentId]="pair.a.result.document_id"
+        [compact]="true"
+      />
+    </div>
+    <div class="surface-card">
+      <h3><span class="tag tag--b">B</span> {{ pair.b.doc.parser_id }}</h3>
+      <app-parse-result
+        [result]="pair.b.result"
+        [doc]="pair.b.doc"
+        [documentId]="pair.b.result.document_id"
+        [compact]="true"
+      />
+    </div>
+  </section>
+} @else if (!busy()) {
+  <p class="muted hint">
+    Try pypdf (A) against pdfplumber or Docling (B) on the finance report, or RapidOCR against
+    pdfplumber on the manual's scanned page.
+  </p>
+}

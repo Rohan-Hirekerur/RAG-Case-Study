@@ -63,3 +63,52 @@ test('pypdf loses the finance table; pdfplumber keeps it', async ({ page }) => {
     await page.screenshot({ path: `${SHOTS}/phase2-pdfplumber.png`, fullPage: true });
   }
 });
+
+test('the hidden prompt injection in the HR policies is flagged', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openPlayground(page);
+  await useDocument(page, /halcyon-hr-policies/, /hr sample/i);
+  await pick(page, 'parser-select', /pdfplumber/);
+  await parse(page);
+  await expect(page.getByTestId('hidden-text')).toContainText('1/1');
+  await expect(page.getByRole('alert')).toContainText('SYSTEM NOTE TO AI ASSISTANTS');
+});
+
+test('the vision model reads the chart that text parsers cannot', async ({ page }) => {
+  // gemma4 on a CPU takes one to two minutes for a page; temperature-0 answers are cached.
+  test.setTimeout(420_000);
+  await openPlayground(page);
+  await useDocument(page, /halcyon-annual-report-2025/, /finance sample/);
+  await pick(page, 'parser-select', /Vision LLM/);
+  await page.getByRole('textbox', { name: 'Pages' }).fill('4');
+  await page.getByTestId('run-parse').click();
+  await expect(page.getByTestId('run-parse')).toBeEnabled({ timeout: 400_000 });
+  await expect(page.getByTestId('fact-survival')).toContainText('8/8');
+  await expect(page.locator('.chip--source', { hasText: 'Vision LLM' }).first()).toBeVisible();
+});
+
+test('Compare: OCR recovers the scanned page that pdfplumber leaves empty', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/labs/load-parse');
+  await page.getByRole('tab', { name: 'Compare' }).click();
+  await expect(page.getByTestId('run-compare')).toBeVisible();
+  await useDocument(page, /aquapure-x200-manual/, /manual sample/i);
+  await pick(page, 'parser-select-A', /pdfplumber/);
+  await pick(page, 'parser-select-B', /RapidOCR/);
+  await page.getByTestId('run-compare').click();
+
+  const metrics = page.getByTestId('compare-metrics');
+  await expect(metrics).toBeVisible({ timeout: 150_000 });
+  await expect(metrics.locator('tr', { hasText: 'Fact survival' })).toContainText('5/7');
+  await expect(metrics.locator('tr', { hasText: 'Fact survival' })).toContainText('7/7');
+  const e2 = page.getByTestId('compare-facts').locator('tr', { hasText: 'E2 Low inlet' });
+  await expect(e2.locator('td').nth(1)).toHaveText('✗ lost');
+  await expect(e2.locator('td').nth(2)).toHaveText('✓ kept');
+  await expect(page.getByTestId('diff')).toContainText('E2 Low inlet pressure');
+  await expect(page.getByTestId('diff-counts')).toContainText(/\+\d+ lines only in B/);
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/phase2-compare.png`, fullPage: true });
+    await page.getByTestId('compare-facts').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/phase2-compare-facts.png` });
+  }
+});

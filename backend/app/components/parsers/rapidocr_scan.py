@@ -98,6 +98,7 @@ class RapidOcrParser(Parser):
     meta = ComponentMeta(
         id="parser.rapidocr",
         stage=Stage.PARSER,
+        version="2",  # layout heuristics changed during Phase 2
         name="RapidOCR (scanned pages)",
         summary=(
             "Renders pages to images and reads them with PaddleOCR's detection and recognition "

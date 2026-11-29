@@ -42,12 +42,20 @@
     </mat-tab>
     <mat-tab label="Compare">
       <div class="tab-body">
-        <app-phase-placeholder
-          icon="compare"
-          heading="Side-by-side comparison"
-          [phase]="s.phase"
-          [items]="compareItems(s)"
-        />
+        @if (s.slug === 'load-parse') {
+          @defer (on viewport) {
+            <app-parse-compare />
+          } @placeholder {
+            <p class="muted">Loading the comparison…</p>
+          }
+        } @else {
+          <app-phase-placeholder
+            icon="compare"
+            heading="Side-by-side comparison"
+            [phase]="s.phase"
+            [items]="compareItems(s)"
+          />
+        }
       </div>
     </mat-tab>
   </mat-tab-group>

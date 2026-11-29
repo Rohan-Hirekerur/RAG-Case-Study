@@ -43,9 +43,7 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] Parsers: pdfplumber, Docling (OCR toggle), RapidOCR, the vision-LLM page parser (capped page count), Office/HTML via MarkItDown or Docling
 - [x] Transforms: table format, header/footer removal, figure handling
 - [x] Metrics: seconds/page, element counts, tables recovered, fact-survival, hidden-text flags
-- [ ] UI: element boxes over the page, parsed views (Raw / Markdown / Elements / Tables), A/B diff, license and egress badges
-  - [x] Playground: parser and transform settings, badges, metrics, page boxes, four parsed views
-  - [ ] Compare: A/B runs side by side with a text diff
+- [x] UI: element boxes over the page, parsed views (Raw / Markdown / Elements / Tables), A/B diff, license and egress badges
 - [ ] Demo: pypdf flattens the table and few facts survive; Docling keeps the structure. The VLM describes the chart, and OCR recovers the scanned page
 
 ### Later phases

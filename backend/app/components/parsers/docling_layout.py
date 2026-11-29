@@ -121,6 +121,7 @@ class DoclingParser(Parser):
     meta = ComponentMeta(
         id="parser.docling",
         stage=Stage.PARSER,
+        version="2",  # layout heuristics changed during Phase 2
         name="Docling (ML layout + TableFormer)",
         summary=(
             "Renders each page, finds titles, paragraphs, tables, figures, headers and footers "

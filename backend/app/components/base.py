@@ -49,10 +49,16 @@ class Parser(Component):
     async def aparse(
         self, data: bytes, filename: str, context: ParseContext | None = None
     ) -> ParsedDocument:
-        """What pipelines call. The default runs ``parse`` in a worker thread."""
+        """What pipelines call. The default runs ``parse`` in a worker thread.
+
+        ``meta["compute_s"]`` is the time spent parsing, excluding any wait for the CPU slot,
+        so seconds per page stays honest when two runs are queued together.
+        """
         import anyio
 
-        return await anyio.to_thread.run_sync(self.parse, data, filename, limiter=_cpu_limiter())
+        return await anyio.to_thread.run_sync(
+            _timed, self.parse, data, filename, limiter=_cpu_limiter()
+        )
 
 
 class Transform(Component):
@@ -68,7 +74,7 @@ class Transform(Component):
         import anyio
 
         return await anyio.to_thread.run_sync(
-            self.transform, document, data, limiter=_cpu_limiter()
+            _timed, self.transform, document, data, limiter=_cpu_limiter()
         )
 
 
@@ -151,6 +157,15 @@ class Embedder(Component):
 
 
 _LIMITER: Any = None
+
+
+def _timed(work: Callable[..., ParsedDocument], *args: Any) -> ParsedDocument:
+    import time
+
+    started = time.perf_counter()
+    document = work(*args)
+    document.meta["compute_s"] = round(time.perf_counter() - started, 3)
+    return document
 
 
 def _cpu_limiter() -> Any:

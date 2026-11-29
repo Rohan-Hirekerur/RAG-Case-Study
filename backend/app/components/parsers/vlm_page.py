@@ -116,6 +116,7 @@ class VlmPageParser(Parser):
     meta = ComponentMeta(
         id="parser.vlm",
         stage=Stage.PARSER,
+        version="2",  # layout heuristics changed during Phase 2
         name="Vision LLM (page images)",
         summary=(
             "Renders chosen pages to images and asks a multimodal model (Gemini, or gemma4 on "

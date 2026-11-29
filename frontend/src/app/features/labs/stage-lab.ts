@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { LabStage, STAGES, STAGE_GROUPS, stageBySlug } from '../../core/stages';
 import { MarkdownDoc } from '../../shared/markdown-doc/markdown-doc';
 import { PhasePlaceholder } from '../../shared/phase-placeholder/phase-placeholder';
+import { ParseCompare } from './parse/parse-compare';
 import { ParseLab } from './parse/parse-lab';
 
 /** One stage of the pipeline: Learn (case-study content), Playground and Compare tabs. */
@@ -17,6 +18,7 @@ import { ParseLab } from './parse/parse-lab';
     MatButtonModule,
     MatIconModule,
     MatTabsModule,
+    ParseCompare,
     ParseLab,
     PhasePlaceholder,
     RouterLink,

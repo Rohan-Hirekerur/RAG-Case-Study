@@ -136,6 +136,7 @@ class PdfplumberParser(Parser):
     meta = ComponentMeta(
         id="parser.pdfplumber",
         stage=Stage.PARSER,
+        version="2",  # layout heuristics changed during Phase 2
         name="pdfplumber (layout heuristics)",
         summary=(
             "Reads every character with its position, rebuilds lines and columns by geometry and "

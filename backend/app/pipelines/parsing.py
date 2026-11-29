@@ -88,7 +88,8 @@ async def parse_document(
             assert document is not None
             transform = deps.create(slot, Transform)
             document = await transform.atransform(document, data, context)
-        seconds = round(time.perf_counter() - started, 3)
+        wall = round(time.perf_counter() - started, 3)
+        seconds = float(document.meta.pop("compute_s", wall))
         document.meta["duration_s"] = seconds
         document.meta["steps"] = [*document.meta.get("steps", []), {"id": slot.id, "s": seconds}]
         await deps.artifacts.put_json(
