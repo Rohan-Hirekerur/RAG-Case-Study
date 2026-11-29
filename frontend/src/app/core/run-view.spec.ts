@@ -36,6 +36,15 @@ describe('reduceRunEvent', () => {
     expect(view.events.length).toBe(7);
   });
 
+  it('keeps reasoning tokens out of the answer', () => {
+    const view = replay([
+      event('llm.token', 'generate', { text: 'Thinking… ', channel: 'reasoning' }),
+      event('llm.token', 'generate', { text: '18.4%' }),
+    ]);
+    expect(view.reasoning).toBe('Thinking… ');
+    expect(view.answer).toBe('18.4%');
+  });
+
   it('marks running stages failed when the run fails', () => {
     const view = replay([
       event('run.started'),

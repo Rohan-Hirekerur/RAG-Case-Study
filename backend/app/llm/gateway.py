@@ -43,6 +43,7 @@ class ChatFactory(Protocol):
         temperature: float = 0.0,
         max_tokens: int | None = None,
         timeout: float = 90.0,
+        reasoning: bool | None = None,
     ) -> BaseChatModel: ...
 
 
@@ -62,6 +63,12 @@ class ChatOutcome(BaseModel):
     input_tokens: int | None = None
     output_tokens: int | None = None
     cached: bool = False
+    reasoning: str = ""
+    finish_reason: str | None = None
+
+    @property
+    def hit_token_limit(self) -> bool:
+        return self.finish_reason in ("length", "max_tokens", "MAX_TOKENS")
 
 
 TokenSink = Callable[[str], Awaitable[None]]
@@ -126,10 +133,14 @@ class LLMGateway:
         *,
         temperature: float = 0.0,
         max_tokens: int | None = None,
+        reasoning: bool | None = None,
         on_token: TokenSink | None = None,
+        on_reasoning: TokenSink | None = None,
     ) -> ChatOutcome:
         provider = self.catalog.get(resolved.provider)
-        params = {"temperature": temperature, "max_tokens": max_tokens}
+        params: dict[str, Any] = {"temperature": temperature, "max_tokens": max_tokens}
+        if reasoning is not None:
+            params["reasoning"] = reasoning
         cache_key = ResponseCache.make_key(resolved.provider, resolved.model, messages, params)
         use_cache = self.response_cache is not None and temperature == 0
         started = time.perf_counter()
@@ -150,6 +161,8 @@ class LLMGateway:
                     input_tokens=hit.get("input_tokens"),
                     output_tokens=hit.get("output_tokens"),
                     cached=True,
+                    reasoning=str(hit.get("reasoning") or ""),
+                    finish_reason=hit.get("finish_reason"),
                 )
 
         await self.limiter.acquire(provider.id)
@@ -165,9 +178,11 @@ class LLMGateway:
             temperature=temperature,
             max_tokens=max_tokens,
             timeout=timeout,
+            reasoning=reasoning,
         )
         lc_messages = [(m["role"], m["content"]) for m in messages]
         text_parts: list[str] = []
+        reasoning_parts: list[str] = []
         ttft_ms: float | None = None
         aggregate: Any = None
         started = time.perf_counter()
@@ -175,6 +190,13 @@ class LLMGateway:
             async for chunk in chat.astream(lc_messages):
                 piece = message_text(chunk)
                 aggregate = chunk if aggregate is None else aggregate + chunk
+                thought = str(
+                    (getattr(chunk, "additional_kwargs", None) or {}).get("reasoning_content", "")
+                )
+                if thought:
+                    reasoning_parts.append(thought)
+                    if on_reasoning:
+                        await on_reasoning(thought)
                 if piece:
                     if ttft_ms is None:
                         ttft_ms = round((time.perf_counter() - started) * 1000, 1)
@@ -197,12 +219,21 @@ class LLMGateway:
             provider.id, input_tokens=input_tokens or 0, output_tokens=output_tokens or 0
         )
         text = "".join(text_parts)
+        metadata = getattr(aggregate, "response_metadata", None) or {}
+        finish_reason = metadata.get("done_reason") or metadata.get("finish_reason")
+        thoughts = "".join(reasoning_parts)
         if use_cache and self.response_cache is not None and text:
             await self.response_cache.put(
                 cache_key,
                 resolved.provider,
                 resolved.model,
-                {"text": text, "input_tokens": input_tokens, "output_tokens": output_tokens},
+                {
+                    "text": text,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "reasoning": thoughts,
+                    "finish_reason": finish_reason,
+                },
             )
         return ChatOutcome(
             text=text,
@@ -212,6 +243,8 @@ class LLMGateway:
             ttft_ms=ttft_ms,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            reasoning=thoughts,
+            finish_reason=str(finish_reason) if finish_reason else None,
         )
 
 

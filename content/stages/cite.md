@@ -32,7 +32,7 @@ An internal audit samples assistant answers and finds that 12% of citations poin
 
 The naive pipeline asks the model to cite sources as `[n]`, then checks every marker against the numbered sources in the prompt. Click a citation chip to jump to its source. A valid marker only proves that the source was in the prompt, not that it supports the claim.
 
-In the finance demo, the wrong answer *6.1%* is cited confidently.
+In the finance demo, the wrong answer is cited just as confidently as a right one would be.
 
 ## In the lab (Phase 7)
 

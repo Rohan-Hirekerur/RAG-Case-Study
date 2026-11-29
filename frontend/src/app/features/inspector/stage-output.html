@@ -297,6 +297,19 @@
           </div>
         }
       </dl>
+      @if (g?.warning) {
+        <p class="callout callout--error token-limit" role="alert">
+          <mat-icon aria-hidden="true">hourglass_disabled</mat-icon>{{ g?.warning }}
+        </p>
+      }
+      @if (reasoning()) {
+        <details class="reasoning" [open]="d.status === 'running' && !answer()">
+          <summary>
+            Model reasoning ({{ reasoning().length | number }} characters, not part of the answer)
+          </summary>
+          <pre class="text">{{ reasoning() }}</pre>
+        </details>
+      }
       @if (g?.cached) {
         <p class="callout">
           <mat-icon aria-hidden="true">bolt</mat-icon>Served from the response cache (same prompt,

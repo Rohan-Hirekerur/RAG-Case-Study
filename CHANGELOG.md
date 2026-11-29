@@ -2,6 +2,21 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Phase 1 fix: empty answers from thinking models — 2026-11-29
+
+### Fixed
+
+- **Empty answers from local models.** `gemma4:e4b` reasons silently before it answers, and those hidden tokens count against `max_tokens`. On longer prompts it spent the whole 700-token budget thinking and stopped before writing anything, so the run completed with no answer and no time to first token.
+  - The generator has a new `reasoning` setting: `off` (the new default), `on` or `model_default`. With reasoning off, a question that came back empty now gets a complete answer, with the first token in about 23 s.
+  - When reasoning is on, it is captured and streamed separately. The Generate panel shows it under "Model reasoning", and the Inspector's Ask card has a toggle for it.
+  - Answers that stop at the token limit (`finish_reason: length`) now show a warning saying why and what to change.
+  - The default `max_tokens` is now 1024, because step-by-step answers came close to 700.
+- **Clicks landing in the wrong place on the Inspector.** The busy progress bar appeared above the page and shifted it under the pointer. It now has a fixed-height slot.
+
+### Notes
+
+- The finance demo still fails as intended: with reasoning off, gemma4 answers 15.2% (Industrial Automation's margin) instead of 18.4%.
+
 ## Phase 1: Walking skeleton, naive RAG end to end — 2026-11-29
 
 ### Added

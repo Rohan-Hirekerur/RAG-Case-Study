@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.components.base import ContextResult, GenerationResult, TokenCallback
@@ -36,7 +38,26 @@ class LLMGeneratorParams(BaseModel):
     )
     model: str = Field("", description="Model id; leave empty for the provider's default")
     temperature: float = Field(0.0, ge=0.0, le=2.0, description="0 is deterministic and cached")
-    max_tokens: int = Field(700, ge=32, le=8192, description="Maximum answer length in tokens")
+    max_tokens: int = Field(
+        1024,
+        ge=32,
+        le=8192,
+        description="Maximum output tokens, including any hidden reasoning tokens",
+    )
+    reasoning: Literal["off", "on", "model_default"] = Field(
+        "off",
+        description=(
+            "Thinking models (gemma4, qwen3, gpt-oss…) can reason before answering. It is slower "
+            "and its tokens count against max_tokens; 'on' shows the reasoning in the Inspector"
+        ),
+        json_schema_extra={
+            "x-enum-labels": {
+                "off": "Off (answer directly)",
+                "on": "On (show reasoning)",
+                "model_default": "Model default (may reason silently)",
+            }
+        },
+    )
     system_prompt: str = Field(
         DEFAULT_SYSTEM_PROMPT,
         description="Instructions for the model. {citation_instructions} is filled in.",
@@ -99,6 +120,7 @@ class LLMGenerator(Component):
         citation_instructions: str,
         gateway: LLMGateway,
         on_token: TokenCallback | None = None,
+        on_reasoning: TokenCallback | None = None,
     ) -> GenerationResult:
         params = self.p
         resolved = gateway.resolve(params.provider, params.model)
@@ -108,7 +130,9 @@ class LLMGenerator(Component):
             messages,
             temperature=params.temperature,
             max_tokens=params.max_tokens,
+            reasoning={"off": False, "on": True, "model_default": None}[params.reasoning],
             on_token=on_token,
+            on_reasoning=on_reasoning,
         )
         return GenerationResult(
             text=outcome.text,
@@ -120,4 +144,7 @@ class LLMGenerator(Component):
             output_tokens=outcome.output_tokens,
             cached=outcome.cached,
             messages=messages,
+            reasoning=outcome.reasoning,
+            finish_reason=outcome.finish_reason,
+            hit_token_limit=outcome.hit_token_limit,
         )

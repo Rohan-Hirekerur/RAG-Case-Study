@@ -29,6 +29,8 @@ export class StageOutput {
   readonly detail = input.required<StageDetail>();
   /** Answer text streamed so far (generate and cite stages). */
   readonly streamedAnswer = input('');
+  /** Reasoning streamed so far by a thinking model (generate stage). */
+  readonly streamedReasoning = input('');
   /** Context source number to highlight (set by clicking a citation). */
   readonly selectedSource = input<number | null>(null);
   readonly selectSource = output<number>();
@@ -52,6 +54,9 @@ export class StageOutput {
   );
   protected readonly answer = computed(
     () => this.generate()?.answer ?? this.streamedAnswer() ?? '',
+  );
+  protected readonly reasoning = computed(
+    () => this.generate()?.reasoning || this.streamedReasoning() || '',
   );
   protected readonly segments = computed(() => answerSegments(this.answer()));
   protected readonly validNumbers = computed(

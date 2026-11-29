@@ -35,8 +35,8 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] `scripts/generate_samples.py`: synthetic finance report, HR policies & records, technical manual, 26 golden questions
 - [x] Evaluation skeleton: evidence matcher, Hit@k, MRR, key-fact recall, evidence-survival funnel
 - [x] Pipeline Inspector v1: upload → live ingest → ask → one panel per stage with output and timing
-- [x] Demo: the naive pipeline answers the finance table question wrong (6.1% instead of 18.4%), and the funnel shows the evidence was lost at Load & Parse
-- [x] Tests: 92 backend, 2 integration, 29 frontend unit, 6 Playwright end-to-end
+- [x] Demo: the naive pipeline answers the finance table question wrong (15.2% instead of 18.4%), and the funnel shows the evidence was lost at Load & Parse
+- [x] Tests: 95 backend, 2 integration, 30 frontend unit, 6 Playwright end-to-end
 
 ### Phase 2: Load & Parse lab (next)
 

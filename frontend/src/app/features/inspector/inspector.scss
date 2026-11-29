@@ -2,6 +2,11 @@
   display: block;
 }
 
+.busy {
+  height: 4px;
+  margin-bottom: 8px;
+}
+
 .error {
   display: flex;
   gap: 8px;
@@ -279,4 +284,9 @@
       grid-row: auto;
     }
   }
+}
+
+.reasoning-toggle {
+  display: block;
+  margin: 0 0 16px;
 }

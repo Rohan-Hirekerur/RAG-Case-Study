@@ -355,3 +355,13 @@ h4 {
     }
   }
 }
+
+.reasoning {
+  margin: 8px 0;
+
+  summary {
+    cursor: pointer;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

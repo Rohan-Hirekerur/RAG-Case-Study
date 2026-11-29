@@ -18,6 +18,8 @@ export interface RunView {
   status: RunPhase;
   stages: StageProgress[];
   answer: string;
+  /** A thinking model's reasoning, streamed separately from the answer. */
+  reasoning: string;
   error: string | null;
   result: Record<string, unknown> | null;
   events: RunEvent[];
@@ -28,6 +30,7 @@ export const EMPTY_RUN_VIEW: RunView = {
   status: 'idle',
   stages: [],
   answer: '',
+  reasoning: '',
   error: null,
   result: null,
   events: [],
@@ -92,7 +95,9 @@ export function reduceRunEvent(view: RunView, event: RunEvent): RunView {
         })),
       };
     case 'llm.token':
-      return { ...next, answer: next.answer + String(data['text'] ?? '') };
+      return data['channel'] === 'reasoning'
+        ? { ...next, reasoning: next.reasoning + String(data['text'] ?? '') }
+        : { ...next, answer: next.answer + String(data['text'] ?? '') };
     case 'run.completed':
       return {
         ...next,

@@ -17,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription, firstValueFrom } from 'rxjs';
 
@@ -54,6 +55,7 @@ interface StageRow {
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatSlideToggleModule,
     MatTooltipModule,
     StageOutput,
   ],
@@ -88,6 +90,7 @@ export class Inspector {
   protected readonly goldItemId = signal<string | null>(null);
   protected readonly provider = signal('auto');
   protected readonly model = signal('');
+  protected readonly reasoning = signal(false);
   protected readonly openPanels = signal<ReadonlySet<string>>(new Set());
   protected readonly selectedSource = signal<number | null>(null);
 
@@ -234,7 +237,10 @@ export class Inspector {
       return;
     }
     const gold = this.goldItems().find((i) => i.id === this.goldItemId());
-    const generator: Record<string, string> = { provider: this.provider() };
+    const generator: Record<string, string> = {
+      provider: this.provider(),
+      reasoning: this.reasoning() ? 'on' : 'off',
+    };
     if (this.model()) {
       generator['model'] = this.model();
     }

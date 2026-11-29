@@ -138,9 +138,27 @@ def build_query_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, A
             async def on_token(text: str) -> None:
                 emit_token("generate", text)
 
+            async def on_reasoning(text: str) -> None:
+                emit_token("generate", text, channel="reasoning")
+
             result = await generator.generate(
-                state["question"], state["context"], citer.instructions(), deps.gateway, on_token
+                state["question"],
+                state["context"],
+                citer.instructions(),
+                deps.gateway,
+                on_token,
+                on_reasoning,
             )
+            warning = None
+            if result.hit_token_limit:
+                warning = f"The model stopped at the {generator.p.max_tokens}-token limit" + (
+                    " before writing any answer. Its reasoning used the whole budget: "
+                    "turn reasoning off or raise max_tokens."
+                    if not result.text.strip()
+                    else ", so the answer may be cut off. Raise max_tokens."
+                )
+            elif not result.text.strip():
+                warning = "The model returned an empty answer."
             timer.cached = result.cached
             emit(
                 EventType.STAGE_ARTIFACT,
@@ -157,6 +175,12 @@ def build_query_graph(deps: PipelineDeps) -> CompiledStateGraph[Any, Any, Any, A
                     "output_tokens": result.output_tokens,
                     "cached": result.cached,
                     "temperature": generator.p.temperature,
+                    "max_tokens": generator.p.max_tokens,
+                    "reasoning_mode": generator.p.reasoning,
+                    "reasoning": result.reasoning,
+                    "finish_reason": result.finish_reason,
+                    "hit_token_limit": result.hit_token_limit,
+                    "warning": warning,
                 },
             )
             if result.ttft_ms is not None:

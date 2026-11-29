@@ -35,16 +35,20 @@ test('naive RAG gets the finance table question wrong, and the Inspector shows w
     );
   }
 
-  // Open the select from the keyboard (the floating label overlaps the trigger for the mouse).
-  // Retry: the page re-renders once when the ingest run completes.
-  const option = page.getByRole('option', { name: /operating margin of the Cloud Services/ });
+  // The document list reloads when the ingest run completes; wait for that re-render.
+  await expect(page.locator('.docs li.selected')).toContainText('ingested');
+
+  // Open the select from the keyboard (the floating label overlaps the trigger for the mouse),
+  // and retry the whole pick in case a late re-render closes the panel.
+  const question = page.getByRole('textbox', { name: 'Question' });
   await expect(async () => {
     await page.getByRole('combobox', { name: 'Golden question' }).focus();
     await page.keyboard.press('Enter');
-    await expect(option).toBeVisible({ timeout: 2_000 });
+    await page
+      .getByRole('option', { name: /operating margin of the Cloud Services/ })
+      .click({ timeout: 2_000 });
+    await expect(question).toHaveValue(/Cloud Services segment in FY2025/, { timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
-  await option.click();
-  await expect(page.getByRole('textbox', { name: 'Question' })).toHaveValue(/Cloud Services segment in FY2025/);
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
 
   const evaluate = page.locator('mat-expansion-panel[data-stage="evaluate"]');

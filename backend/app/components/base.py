@@ -195,6 +195,9 @@ class GenerationResult(BaseModel):
     output_tokens: int | None = None
     cached: bool = False
     messages: list[dict[str, str]] = Field(default_factory=list)
+    reasoning: str = Field("", description="The model's reasoning, when it was asked to show it")
+    finish_reason: str | None = None
+    hit_token_limit: bool = Field(False, description="Stopped because max_tokens ran out")
 
 
 class Citation(BaseModel):

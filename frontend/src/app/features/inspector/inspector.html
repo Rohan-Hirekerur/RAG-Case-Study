@@ -8,9 +8,12 @@
   </div>
 </header>
 
-@if (busyMessage(); as message) {
-  <mat-progress-bar mode="indeterminate" [attr.aria-label]="message" />
-}
+<!-- Fixed-height slot, so showing progress never shifts the page under the pointer. -->
+<div class="busy" role="status" [attr.aria-label]="busyMessage() ?? null">
+  @if (busyMessage()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
 @if (error(); as message) {
   <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
 }
@@ -171,6 +174,13 @@
         </mat-select>
       </mat-form-field>
     </div>
+    <mat-slide-toggle
+      class="reasoning-toggle"
+      [checked]="reasoning()"
+      (change)="reasoning.set($event.checked)"
+    >
+      Let the model reason before answering (slower; reasoning counts toward the token limit)
+    </mat-slide-toggle>
     <div class="actions">
       <button
         mat-flat-button
@@ -235,6 +245,7 @@
       <app-stage-output
         [detail]="row.detail"
         [streamedAnswer]="queryView().answer"
+        [streamedReasoning]="queryView().reasoning"
         [selectedSource]="selectedSource()"
         (selectSource)="showSource($event)"
       />

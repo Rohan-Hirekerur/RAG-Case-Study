@@ -118,6 +118,12 @@ export interface GenerateArtifact {
   output_tokens: number | null;
   cached: boolean;
   temperature: number;
+  max_tokens: number;
+  reasoning_mode: string;
+  reasoning: string;
+  finish_reason: string | null;
+  hit_token_limit: boolean;
+  warning: string | null;
 }
 
 export interface CitationInfo {

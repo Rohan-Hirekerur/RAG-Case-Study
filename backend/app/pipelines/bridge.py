@@ -24,8 +24,10 @@ def emit(type_: EventType, stage: str | None = None, data: Mapping[str, Any] | N
     get_stream_writer()({"type": type_.value, "stage": stage, "data": dict(data or {})})
 
 
-def emit_token(stage: str, text: str) -> None:
-    emit(EventType.LLM_TOKEN, stage, {"text": text})
+def emit_token(stage: str, text: str, channel: str = "answer") -> None:
+    """Stream generated text. ``channel`` is "answer", or "reasoning" for a model's thinking."""
+    data = {"text": text} if channel == "answer" else {"text": text, "channel": channel}
+    emit(EventType.LLM_TOKEN, stage, data)
 
 
 def emit_metric(stage: str, name: str, value: float, unit: str | None = None) -> None:

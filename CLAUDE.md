@@ -181,7 +181,7 @@ cd backend && uv add <pkg> && uv lock && cd .. && docker compose build api && do
 - **Gemini model IDs change often:** use the `gemini-flash-latest` alias. Groq and Gemini models are discovered live once a key exists.
 - **`uv add` on the host** tries to sync for macOS and fails. Use `uv add --no-sync <pkg>`, then rebuild the image.
 - **Samples are deterministic and committed.** After changing `scripts/samples/`, run `python -m scripts.generate_samples` in the container. `test_samples.py` fails if the committed files are stale. Re-import the sample in the UI, because new bytes mean a new document.
-- **Local answers are slow:** `gemma4:e4b` reasons first, so the first token takes about 80 s. E2E tests rely on the temperature-0 response cache; a cache miss needs a timeout of several minutes.
+- **Thinking models and `max_tokens`:** `gemma4:e4b` reasons silently by default, and those tokens count against `max_tokens`. It can use the whole budget and return an empty answer. The generator's `reasoning` param (default `off`) controls this through `ChatOllama(reasoning=…)`, and the gateway flags `finish_reason == "length"`. With reasoning off, a local answer takes about 25–70 s on this CPU. E2E tests rely on the temperature-0 response cache.
 - **Playwright and `mat-select`:** the outlined field's floating label intercepts clicks. Open it with `focus()` + `Enter`, inside `expect(...).toPass()`.
 
 ---

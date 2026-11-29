@@ -203,7 +203,8 @@ Each phase ends with a demo you can run, and includes drafting the Learn content
 - **As built:**
   - Embeddings use FastEmbed (ONNX), so PyTorch is not needed yet.
   - The finance table stores its cells in layered (shuffled) order. A column-by-column order was not enough, because a reasoning model re-aligned the columns by counting positions.
-  - The answer was 6.1% instead of 18.4%, with Hit@5 = 0 and the evidence lost at Load & Parse.
+  - The answer was wrong (15.2% with reasoning off, 6.1% with gemma4's default silent reasoning) instead of 18.4%, with Hit@5 = 0 and the evidence lost at Load & Parse.
+  - Thinking models' reasoning tokens count against `max_tokens`, so the generator has a `reasoning` setting (default off) and reports answers cut off by the token limit.
 
 **Phase 2 — Lab 1: Load & Parse**
 - **Build:**

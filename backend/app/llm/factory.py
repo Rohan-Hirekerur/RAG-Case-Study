@@ -21,8 +21,13 @@ def create_chat_model(
     temperature: float = 0.0,
     max_tokens: int | None = None,
     timeout: float = 90.0,
+    reasoning: bool | None = None,
 ) -> BaseChatModel:
-    """Build a chat model. Retries are disabled here: the provider layer owns retry policy."""
+    """Build a chat model. Retries are disabled here: the provider layer owns retry policy.
+
+    ``reasoning`` switches a thinking model's hidden reasoning on or off (None keeps the model's
+    default). Only Ollama exposes it as a simple switch; other providers ignore it for now.
+    """
     api_key = provider.api_key()
     match provider.kind:
         case "ollama":
@@ -36,6 +41,8 @@ def create_chat_model(
             }
             if max_tokens is not None:
                 ollama_kwargs["num_predict"] = max_tokens
+            if reasoning is not None:
+                ollama_kwargs["reasoning"] = reasoning
             return ChatOllama(**ollama_kwargs)
         case "groq":
             from langchain_groq import ChatGroq
