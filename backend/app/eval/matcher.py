@@ -28,14 +28,26 @@ def normalize(text: str) -> str:
     return _SPACES.sub(" ", cleaned).strip()
 
 
+#: Normalised quotes shorter than this must match exactly. Fuzzy matching is unsafe for them:
+#: "q3 331.2" scores 93 against ".3 331.2" (the end of "338.3 331.2"), a different number.
+SHORT_EVIDENCE_CHARS = 24
+
+
 def match_score(evidence: str, text: str) -> float:
-    """0 to 100: how well the best-matching part of ``text`` matches ``evidence``."""
+    """0 to 100: how well the best-matching part of ``text`` matches ``evidence``.
+
+    Short quotes only reach the threshold on an exact match; their fuzzy score is still
+    reported, capped just below it, so near misses stay visible.
+    """
     needle, haystack = normalize(evidence), normalize(text)
     if not needle or not haystack:
         return 0.0
     if needle in haystack:
         return 100.0
-    return float(fuzz.partial_ratio(needle, haystack))
+    score = float(fuzz.partial_ratio(needle, haystack))
+    if len(needle) < SHORT_EVIDENCE_CHARS:
+        return min(score, DEFAULT_THRESHOLD - 1)
+    return score
 
 
 def contains_evidence(text: str, evidence: str, threshold: float = DEFAULT_THRESHOLD) -> bool:

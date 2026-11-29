@@ -79,8 +79,39 @@ class Transform(Component):
 
 
 class Chunker(Component):
+    """Splits a parsed document into chunks whose spans point back into its canonical text.
+
+    ``start``/``end`` cover the part that is embedded and retrieved. ``text`` (what the LLM
+    sees) is usually that same span, but small-to-big chunkers widen it to a parent or a
+    window of sentences, recorded in ``meta["window"]``.
+    """
+
+    #: Set by chunkers that can show how they decided, e.g. the semantic distance curve.
+    last_trace: dict[str, Any] | None = None
+
     @abstractmethod
-    def chunk(self, document: ParsedDocument) -> list[Chunk]: ...
+    def chunk(self, document: ParsedDocument) -> list[Chunk]:
+        """CPU-bound chunkers implement this; network-bound ones override ``achunk``."""
+
+    async def achunk(
+        self, document: ParsedDocument, context: ParseContext | None = None
+    ) -> list[Chunk]:
+        import anyio
+
+        return await anyio.to_thread.run_sync(self.chunk, document, limiter=_cpu_limiter())
+
+
+class Enricher(Component):
+    """Adds information to chunks after chunking, usually to ``embed_text`` only.
+
+    Each enricher records what it added in ``chunk.meta["enrichment"][<its id>]`` so the UI can
+    show the difference between ``text`` and ``embed_text``.
+    """
+
+    @abstractmethod
+    async def enrich(
+        self, chunks: list[Chunk], document: ParsedDocument, context: ParseContext
+    ) -> list[Chunk]: ...
 
 
 class EmbeddingInfo(BaseModel):
