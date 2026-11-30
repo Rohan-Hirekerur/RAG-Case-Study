@@ -11,8 +11,10 @@ import { shortId } from '../parse/parse-model';
 import { ChunkConfigForm } from './chunk-config';
 import { ChunkOutput, loadChunkOutput } from './chunk-lab';
 import { ChunkLabStore } from './chunk-lab.store';
-import { percent } from './chunk-model';
-import { ChunkResultView } from './chunk-result';
+import { ChunkConfig, percent } from './chunk-model';
+import { CompareSettings } from '../compare/compare-settings';
+import { slotSummary } from '../compare/compare-summary';
+import { ChunkResultView, ChunkView, Span } from './chunk-result';
 
 type Better = 'higher' | 'lower' | 'neither';
 
@@ -74,6 +76,7 @@ const METRICS: MetricSpec[] = [
   selector: 'app-chunk-compare',
   imports: [
     ChunkConfigForm,
+    CompareSettings,
     ChunkResultView,
     LabDocument,
     MatButtonModule,
@@ -83,26 +86,34 @@ const METRICS: MetricSpec[] = [
   template: `
     <div class="surface-card setup">
       <app-lab-document [disabled]="busy()" />
-      <div class="configs">
-        @for (side of sides; track side.label) {
-          <div class="configs__col">
-            <h3>
-              <span class="tag tag--{{ side.label.toLowerCase() }}">{{ side.label }}</span>
-            </h3>
-            <app-chunk-config
-              [label]="side.label"
-              [parsers]="store.docs.parsers.value() ?? []"
-              [chunkers]="store.chunkers.value() ?? []"
-              [enrichers]="store.enrichers.value() ?? []"
-              [tokenizers]="store.tokenizers.value() ?? []"
-              [format]="store.docs.format()"
-              [disabled]="busy()"
-              [config]="side.config()"
-              (configChange)="side.config.set($event)"
-            />
-          </div>
-        }
-      </div>
+      <app-compare-settings
+        [(open)]="settingsOpen"
+        [summaryA]="summary(store.configA())"
+        [summaryB]="summary(store.configB())"
+      >
+        <app-chunk-config
+          slot="a"
+          label="A"
+          [parsers]="store.docs.parsers.value() ?? []"
+          [chunkers]="store.chunkers.value() ?? []"
+          [enrichers]="store.enrichers.value() ?? []"
+          [tokenizers]="store.tokenizers.value() ?? []"
+          [format]="store.docs.format()"
+          [disabled]="busy()"
+          [(config)]="store.configA"
+        />
+        <app-chunk-config
+          slot="b"
+          label="B"
+          [parsers]="store.docs.parsers.value() ?? []"
+          [chunkers]="store.chunkers.value() ?? []"
+          [enrichers]="store.enrichers.value() ?? []"
+          [tokenizers]="store.tokenizers.value() ?? []"
+          [format]="store.docs.format()"
+          [disabled]="busy()"
+          [(config)]="store.configB"
+        />
+      </app-compare-settings>
       <div class="actions">
         <button
           mat-flat-button
@@ -181,7 +192,7 @@ const METRICS: MetricSpec[] = [
         </section>
       }
 
-      <div class="side-by-side">
+      <div class="side-by-side side-by-side--rows" style="--rows: 6">
         <section class="surface-card" aria-label="Result A">
           <h2><span class="tag tag--a">A</span> {{ describe(pair.a) }}</h2>
           <app-chunk-result
@@ -189,6 +200,10 @@ const METRICS: MetricSpec[] = [
             [doc]="pair.a.doc"
             [chunks]="pair.a.chunks"
             [compact]="true"
+            [(view)]="view"
+            [(page)]="page"
+            [focus]="focusA()"
+            (focusChange)="setFocus('a', $event)"
           />
         </section>
         <section class="surface-card" aria-label="Result B">
@@ -198,6 +213,10 @@ const METRICS: MetricSpec[] = [
             [doc]="pair.b.doc"
             [chunks]="pair.b.chunks"
             [compact]="true"
+            [(view)]="view"
+            [(page)]="page"
+            [focus]="focusB()"
+            (focusChange)="setFocus('b', $event)"
           />
         </section>
       </div>
@@ -217,10 +236,14 @@ export class ChunkCompare {
   protected readonly runB = liveRun(async (id) =>
     this.outB.set(await loadChunkOutput(this.api, id)),
   );
-  protected readonly sides = [
-    { label: 'A', config: this.store.configA },
-    { label: 'B', config: this.store.configB },
-  ];
+  /** Settings collapse when a comparison starts, so both results fit side by side. */
+  protected readonly settingsOpen = signal(true);
+  /** One view and one page for both sides. */
+  protected readonly view = signal<ChunkView>('text');
+  protected readonly page = signal(1);
+  /** Selected text spans; shared when both sides chunked the same parsed text. */
+  protected readonly focusA = signal<Span | null>(null);
+  protected readonly focusB = signal<Span | null>(null);
   protected readonly busy = computed(() => this.runA.busy() || this.runB.busy());
   protected readonly errors = computed(() =>
     [this.runA.error(), this.runB.error()].filter((e): e is string => !!e),
@@ -270,6 +293,30 @@ export class ChunkCompare {
     }));
   });
 
+  /** Offsets only mean the same text when both sides chunked the same parsed document. */
+  protected readonly sameText = computed(() => {
+    const pair = this.both();
+    return !!pair && pair.a.result.parsed_key === pair.b.result.parsed_key;
+  });
+
+  protected setFocus(side: 'a' | 'b', span: Span | null): void {
+    if (this.sameText()) {
+      this.focusA.set(span);
+      this.focusB.set(span);
+    } else {
+      (side === 'a' ? this.focusA : this.focusB).set(span);
+    }
+  }
+
+  protected summary(config: ChunkConfig): string {
+    const chunker = slotSummary(config.chunker, this.store.chunkers.value() ?? []);
+    const parser = slotSummary(config.parser, this.store.docs.parsers.value() ?? []);
+    const enrichers = config.enrichers.map((e) =>
+      slotSummary(e, this.store.enrichers.value() ?? []),
+    );
+    return [chunker, ...enrichers].join(' + ') + ` · ${parser} · ${config.tokenizer}`;
+  }
+
   protected describe(out: ChunkOutput): string {
     const r = out.result;
     const extras = (r.enrichers ?? []).map(shortId);
@@ -280,6 +327,9 @@ export class ChunkCompare {
     const a = this.store.runParams(this.store.configA(), 'A');
     const b = this.store.runParams(this.store.configB(), 'B');
     if (!a || !b) return;
+    this.settingsOpen.set(false);
+    this.focusA.set(null);
+    this.focusB.set(null);
     this.outA.set(null);
     this.outB.set(null);
     await Promise.all([

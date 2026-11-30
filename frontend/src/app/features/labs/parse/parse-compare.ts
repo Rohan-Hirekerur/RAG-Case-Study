@@ -11,8 +11,11 @@ import { LabDocument } from './lab-document';
 import { ParseConfigForm } from './parse-config';
 import { ParseOutput, loadParseOutput } from './parse-lab';
 import { ParseLabStore } from './parse-lab.store';
+import type { ParseConfig } from './parse-model';
 import { lineDiff, percent, seconds, shortId, toMarkdown, withContext } from './parse-model';
-import { ParseResultView } from './parse-result';
+import { CompareSettings } from '../compare/compare-settings';
+import { slotSummary } from '../compare/compare-summary';
+import { ParseResultView, ParseView } from './parse-result';
 
 /** Which direction is better; 'neither' for descriptive counts. */
 type Better = 'higher' | 'lower' | 'neither';
@@ -70,6 +73,7 @@ const METRICS: MetricSpec[] = [
 @Component({
   selector: 'app-parse-compare',
   imports: [
+    CompareSettings,
     LabDocument,
     MatButtonModule,
     MatButtonToggleModule,
@@ -99,6 +103,11 @@ export class ParseCompare {
     [this.runA.error(), this.runB.error()].filter((e): e is string => !!e),
   );
   protected readonly diffMode = signal<'raw' | 'markdown'>('raw');
+  /** Settings collapse when a comparison starts, so both results fit on screen. */
+  protected readonly settingsOpen = signal(true);
+  /** One view and one page for both sides. */
+  protected readonly view = signal<ParseView>('page');
+  protected readonly page = signal(1);
   protected readonly shortId = shortId;
 
   protected readonly both = computed(() => {
@@ -155,9 +164,19 @@ export class ParseCompare {
     return stage?.message ?? (run.busy() ? 'Parsing…' : '');
   }
 
+  protected summary(config: ParseConfig): string {
+    const parsers = this.store.parsers.value() ?? [];
+    const transforms = this.store.transforms.value() ?? [];
+    return [
+      slotSummary(config.parser, parsers),
+      ...config.transforms.map((t) => slotSummary(t, transforms)),
+    ].join(' + ');
+  }
+
   protected async compare(): Promise<void> {
     const documentId = this.store.documentId();
     if (!documentId) return;
+    this.settingsOpen.set(false);
     this.outA.set(null);
     this.outB.set(null);
     const params = (label: string, config = this.store.configA()) => ({

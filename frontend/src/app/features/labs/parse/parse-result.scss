@@ -156,3 +156,23 @@ pre {
     }
   }
 }
+
+// In Compare, the host disappears and its rows join the parent's subgrid (see parse-compare).
+:host(.as-rows) {
+  display: contents;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+:host(:not(.as-rows)) .row:empty {
+  display: none;
+}
+
+.views {
+  justify-self: start;
+}

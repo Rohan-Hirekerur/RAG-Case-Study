@@ -1,3 +1,5 @@
+@use '../compare-common';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -9,44 +11,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.configs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-
-  @media (max-width: 800px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  h3 {
-    margin: 0 0 8px;
-  }
-}
-
-.configs__col {
-  min-width: 0;
-}
-
-.tag {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  vertical-align: middle;
-}
-
-.tag--a {
-  background: #c2185b;
-}
-
-.tag--b {
-  background: #1565c0;
 }
 
 .actions {
@@ -180,5 +144,24 @@ h3 {
 
   @media (max-width: 1000px) {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Results as rows of one grid: each side's card is a subgrid spanning the same rows, so tiles,
+// flags, view switches and views start at the same height on both sides.
+.side-by-side--rows {
+  row-gap: 12px;
+
+  > .surface-card {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span var(--rows, 6);
+    row-gap: 12px;
+    align-content: start;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
   }
 }

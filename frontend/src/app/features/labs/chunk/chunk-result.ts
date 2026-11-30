@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -27,6 +20,13 @@ import { TokenHistogram } from './token-histogram';
 /** Chunk tints for page boxes (SVG needs real colours) and the split-element colour. */
 const TINT_COLORS = ['#1e88e5', '#00897b', '#8e24aa', '#ef6c00'];
 const SPLIT_COLOR = '#d32f2f';
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export type ChunkView = View;
 
 type View = 'text' | 'page' | 'sizes' | 'chunks' | 'evidence' | 'curve' | 'calls';
 
@@ -53,12 +53,13 @@ interface LlmCall {
   templateUrl: './chunk-result.html',
   styleUrl: './chunk-result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.as-rows]': 'compact()' },
 })
 export class ChunkResultView {
   readonly result = input.required<ChunkLabResult>();
   readonly doc = input.required<ParsedDocument>();
   readonly chunks = input.required<Chunk[]>();
-  /** Side-by-side use in Compare: start on the text overlay with less chrome. */
+  /** Side-by-side use in Compare: less chrome, and rows join the parent's grid. */
   readonly compact = input(false);
 
   protected readonly percent = percent;
@@ -66,15 +67,26 @@ export class ChunkResultView {
   protected readonly tints = CHUNK_TINTS;
 
   protected readonly metrics = computed(() => this.result().metrics);
-  protected readonly view = signal<View>('text');
-  /** The selected chunk, reset to none when a new result arrives. */
-  protected readonly selected = linkedSignal<ChunkLabResult, number | null>({
-    source: this.result,
-    computation: () => null,
-  });
-  protected readonly page = linkedSignal<ChunkLabResult, number>({
-    source: this.result,
-    computation: () => this.firstFlaggedPage() ?? 1,
+  /** The chosen view; a model so the Compare tab can switch A and B together. */
+  readonly view = model<View>('text');
+  /** The page in the Page view; shared between A and B in Compare. */
+  readonly page = model(1);
+  /**
+   * The selected text span. Selection is by span, not chunk number, so the Compare tab can
+   * highlight the chunk in B that covers the text selected in A (when both chunk the same
+   * parsed text), and a new run keeps pointing at the same passage.
+   */
+  readonly focus = model<Span | null>(null);
+
+  /** The chunk whose span matches the focus exactly, else the first one covering its middle. */
+  protected readonly selected = computed<number | null>(() => {
+    const focus = this.focus();
+    if (!focus) return null;
+    const chunks = this.chunks();
+    const exact = chunks.find((c) => c.start === focus.start && c.end === focus.end);
+    if (exact) return exact.index;
+    const middle = (focus.start + focus.end) / 2;
+    return chunks.find((c) => c.start <= middle && c.end > middle)?.index ?? null;
   });
 
   protected readonly semantic = computed(() => {
@@ -131,20 +143,16 @@ export class ChunkResultView {
     };
   });
 
-  private firstFlaggedPage(): number | null {
-    const flags = this.result().metrics.split_tables;
-    return flags.length ? flags[0].page : null;
-  }
-
   protected tint(segmentChunks: number[]): number {
     return segmentChunks.length ? segmentChunks[0] % CHUNK_TINTS : -1;
   }
 
   protected select(index: number | null | undefined): void {
     if (index == null) return;
-    this.selected.set(index);
     const chunk = this.chunks()[index];
-    if (chunk?.pages?.length) this.page.set(chunk.pages[0]);
+    if (!chunk) return;
+    this.focus.set({ start: chunk.start, end: chunk.end });
+    if (chunk.pages?.length) this.page.set(chunk.pages[0]);
   }
 
   protected selectFlag(chunkIds: string[] | undefined): void {

@@ -230,3 +230,20 @@ mat-icon.bad {
   border-top: 1px solid var(--mat-sys-outline-variant);
   padding-top: 10px;
 }
+
+// In Compare, the host disappears and its rows join the parent's subgrid (see parse-compare).
+:host(.as-rows) {
+  display: contents;
+}
+
+.flags-row,
+.view-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.views {
+  justify-self: start;
+}

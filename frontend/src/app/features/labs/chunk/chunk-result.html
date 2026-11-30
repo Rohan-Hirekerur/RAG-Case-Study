@@ -51,26 +51,28 @@
   </div>
 </div>
 
-@if (m.flags?.length) {
-  <ul class="flags" aria-label="Diagnostics" data-testid="chunk-flags">
-    @for (f of m.flags ?? []; track $index) {
-      <li class="flag flag--{{ f.severity }}">
-        <mat-icon aria-hidden="true">{{ flagIcon(f.severity) }}</mat-icon>
-        <span>{{ f.message }}</span>
-        @if (f.chunk_ids?.length) {
-          <button type="button" class="link" (click)="selectFlag(f.chunk_ids)">
-            chunk {{ chunkIndexes(f.chunk_ids ?? []) }}
-          </button>
-        }
-      </li>
-    }
-  </ul>
-} @else {
-  <p class="flag flag--ok" data-testid="chunk-flags-clear">
-    <mat-icon aria-hidden="true">check_circle</mat-icon>No truncation, cut tables, orphan headings
-    or lost evidence.
-  </p>
-}
+<div class="flags-row">
+  @if (m.flags?.length) {
+    <ul class="flags" aria-label="Diagnostics" data-testid="chunk-flags">
+      @for (f of m.flags ?? []; track $index) {
+        <li class="flag flag--{{ f.severity }}">
+          <mat-icon aria-hidden="true">{{ flagIcon(f.severity) }}</mat-icon>
+          <span>{{ f.message }}</span>
+          @if (f.chunk_ids?.length) {
+            <button type="button" class="link" (click)="selectFlag(f.chunk_ids)">
+              chunk {{ chunkIndexes(f.chunk_ids ?? []) }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="flag flag--ok" data-testid="chunk-flags-clear">
+      <mat-icon aria-hidden="true">check_circle</mat-icon>No truncation, cut tables, orphan headings
+      or lost evidence.
+    </p>
+  }
+</div>
 
 <mat-button-toggle-group
   class="views"
@@ -94,183 +96,185 @@
   }
 </mat-button-toggle-group>
 
-@switch (view()) {
-  @case ('text') {
-    <p class="hint muted">
-      Each chunk has a tint and a number at its start; darker shading is overlap, and unshaded text
-      is in no chunk. Dotted red underline: a flagged chunk. Click to inspect.
-    </p>
-    <!-- prettier-ignore -->
-    <pre class="overlay" data-testid="chunk-overlay">@for (s of segments(); track s.start) {@if (s.starts !== null) {<sup class="num" [class.num--flag]="flagged().has(s.starts)">{{ s.starts }}</sup>}<span class="seg tint-{{ tint(s.chunks) }}" [class.seg--overlap]="s.chunks.length > 1" [class.seg--none]="!s.chunks.length" [class.seg--flag]="s.chunks.length && flagged().has(s.chunks[0])" [class.seg--active]="selected() !== null && s.chunks.includes(selected()!)" (click)="select(s.chunks[0])">{{ s.text }}</span>}</pre>
-  }
-  @case ('page') {
-    <div class="pager" role="tablist" aria-label="Page">
-      @for (n of pages(); track n) {
-        <button
-          type="button"
-          class="pager__btn"
-          [class.pager__btn--active]="n === page()"
-          (click)="page.set(n)"
-        >
-          {{ n }}
-        </button>
-      }
-    </div>
-    <p class="hint muted">
-      Element boxes take their chunk's tint; red boxes are elements split across chunks.
-    </p>
-    <app-page-view
-      [documentId]="result().document_id"
-      [doc]="doc()"
-      [pageNumber]="page()"
-      [paint]="paint()"
-    />
-  }
-  @case ('sizes') {
-    <app-token-histogram
-      [counts]="m.tokens.counts"
-      [limit]="m.tokens.max_tokens"
-      [model]="m.tokens.model"
-    />
-    <p class="hint muted">
-      Characters per chunk: {{ m.chars.min }}–{{ m.chars.max }} (median {{ m.chars.median }}).
-      {{ percent(m.coverage) }} of the text is in some chunk; {{ m.overlap_chars }} characters are
-      in more than one.
-      @if (m.tokens.error) {
-        {{ m.tokens.error }}.
-      }
-    </p>
-  }
-  @case ('chunks') {
-    <div class="table-scroll">
-      <table class="grid grid--chunks">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Page</th>
-            <th>Section</th>
-            <th>Tokens</th>
-            <th>Text</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of chunks(); track c.id) {
-            <tr
-              [class.active]="selected() === c.index"
-              [class.flagged]="flagged().has(c.index)"
-              (click)="select(c.index)"
-            >
-              <td>{{ c.index }}</td>
-              <td>{{ c.pages?.join(', ') }}</td>
-              <td class="muted">{{ c.section_path?.at(-1) ?? '' }}</td>
-              <td [class.over]="truncatedChars().has(c.index)">{{ chunkTokens(c.index) }}</td>
-              <td class="grid__text">{{ preview(c.text) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-  @case ('evidence') {
-    @if (m.containment; as ct) {
+<div class="view-body">
+  @switch (view()) {
+    @case ('text') {
+      <p class="hint muted">
+        Each chunk has a tint and a number at its start; darker shading is overlap, and unshaded
+        text is in no chunk. Dotted red underline: a flagged chunk. Click to inspect.
+      </p>
+      <!-- prettier-ignore -->
+      <pre class="overlay" data-testid="chunk-overlay">@for (s of segments(); track s.start) {@if (s.starts !== null) {<sup class="num" [class.num--flag]="flagged().has(s.starts)">{{ s.starts }}</sup>}<span class="seg tint-{{ tint(s.chunks) }}" [class.seg--overlap]="s.chunks.length > 1" [class.seg--none]="!s.chunks.length" [class.seg--flag]="s.chunks.length && flagged().has(s.chunks[0])" [class.seg--active]="selected() !== null && s.chunks.includes(selected()!)" (click)="select(s.chunks[0])">{{ s.text }}</span>}</pre>
+    }
+    @case ('page') {
+      <div class="pager" role="tablist" aria-label="Page">
+        @for (n of pages(); track n) {
+          <button
+            type="button"
+            class="pager__btn"
+            [class.pager__btn--active]="n === page()"
+            (click)="page.set(n)"
+          >
+            {{ n }}
+          </button>
+        }
+      </div>
+      <p class="hint muted">
+        Element boxes take their chunk's tint; red boxes are elements split across chunks.
+      </p>
+      <app-page-view
+        [documentId]="result().document_id"
+        [doc]="doc()"
+        [pageNumber]="page()"
+        [paint]="paint()"
+      />
+    }
+    @case ('sizes') {
+      <app-token-histogram
+        [counts]="m.tokens.counts"
+        [limit]="m.tokens.max_tokens"
+        [model]="m.tokens.model"
+      />
+      <p class="hint muted">
+        Characters per chunk: {{ m.chars.min }}–{{ m.chars.max }} (median {{ m.chars.median }}).
+        {{ percent(m.coverage) }} of the text is in some chunk; {{ m.overlap_chars }} characters are
+        in more than one.
+        @if (m.tokens.error) {
+          {{ m.tokens.error }}.
+        }
+      </p>
+    }
+    @case ('chunks') {
       <div class="table-scroll">
-        <table class="grid" data-testid="evidence-table">
+        <table class="grid grid--chunks">
           <thead>
             <tr>
-              <th>Question</th>
-              <th>Evidence quote</th>
-              <th>After parsing</th>
-              <th>In one chunk</th>
+              <th>#</th>
+              <th>Page</th>
+              <th>Section</th>
+              <th>Tokens</th>
+              <th>Text</th>
             </tr>
           </thead>
           <tbody>
-            @for (e of ct.items; track e.evidence) {
-              <tr>
-                <td>{{ e.question }}</td>
-                <td class="grid__text">{{ e.evidence }}</td>
-                <td>
-                  <mat-icon [class.ok]="e.in_parse" [class.bad]="!e.in_parse" aria-hidden="true">
-                    {{ e.in_parse ? 'check' : 'close' }}
-                  </mat-icon>
-                  {{ e.in_parse ? 'kept' : 'lost' }}
-                </td>
-                <td>
-                  @if (e.contained) {
-                    <mat-icon class="ok" aria-hidden="true">check</mat-icon>
-                    <button type="button" class="link" (click)="selectFlag(e.chunk_ids)">
-                      chunk {{ chunkIndexes(e.chunk_ids) }}
-                    </button>
-                  } @else if (e.in_parse) {
-                    <mat-icon class="bad" aria-hidden="true">content_cut</mat-icon>
-                    split (best {{ e.best_score }}%)
-                    @if (e.best_chunk) {
-                      <button type="button" class="link" (click)="selectFlag([e.best_chunk])">
-                        closest
-                      </button>
-                    }
-                  } @else {
-                    <span class="muted">–</span>
-                  }
-                </td>
+            @for (c of chunks(); track c.id) {
+              <tr
+                [class.active]="selected() === c.index"
+                [class.flagged]="flagged().has(c.index)"
+                (click)="select(c.index)"
+              >
+                <td>{{ c.index }}</td>
+                <td>{{ c.pages?.join(', ') }}</td>
+                <td class="muted">{{ c.section_path?.at(-1) ?? '' }}</td>
+                <td [class.over]="truncatedChars().has(c.index)">{{ chunkTokens(c.index) }}</td>
+                <td class="grid__text">{{ preview(c.text) }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      @if (ct.multi_evidence?.length) {
-        <h4 class="sub">Questions that need several quotes</h4>
-        <ul class="multi">
-          @for (q of ct.multi_evidence ?? []; track q.item_id) {
-            <li>
-              <mat-icon [class.ok]="q.together" [class.bad]="!q.together" aria-hidden="true">
-                {{ q.together ? 'link' : 'link_off' }}
-              </mat-icon>
-              {{ q.question }}
-              <span class="muted">
-                {{
-                  q.together
-                    ? '— all ' + q.quotes + ' quotes in chunk ' + chunkIndexes([q.chunk_id ?? ''])
-                    : '— quotes in different chunks'
-                }}
-              </span>
-            </li>
-          }
-        </ul>
+    }
+    @case ('evidence') {
+      @if (m.containment; as ct) {
+        <div class="table-scroll">
+          <table class="grid" data-testid="evidence-table">
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Evidence quote</th>
+                <th>After parsing</th>
+                <th>In one chunk</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of ct.items; track e.evidence) {
+                <tr>
+                  <td>{{ e.question }}</td>
+                  <td class="grid__text">{{ e.evidence }}</td>
+                  <td>
+                    <mat-icon [class.ok]="e.in_parse" [class.bad]="!e.in_parse" aria-hidden="true">
+                      {{ e.in_parse ? 'check' : 'close' }}
+                    </mat-icon>
+                    {{ e.in_parse ? 'kept' : 'lost' }}
+                  </td>
+                  <td>
+                    @if (e.contained) {
+                      <mat-icon class="ok" aria-hidden="true">check</mat-icon>
+                      <button type="button" class="link" (click)="selectFlag(e.chunk_ids)">
+                        chunk {{ chunkIndexes(e.chunk_ids) }}
+                      </button>
+                    } @else if (e.in_parse) {
+                      <mat-icon class="bad" aria-hidden="true">content_cut</mat-icon>
+                      split (best {{ e.best_score }}%)
+                      @if (e.best_chunk) {
+                        <button type="button" class="link" (click)="selectFlag([e.best_chunk])">
+                          closest
+                        </button>
+                      }
+                    } @else {
+                      <span class="muted">–</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (ct.multi_evidence?.length) {
+          <h4 class="sub">Questions that need several quotes</h4>
+          <ul class="multi">
+            @for (q of ct.multi_evidence ?? []; track q.item_id) {
+              <li>
+                <mat-icon [class.ok]="q.together" [class.bad]="!q.together" aria-hidden="true">
+                  {{ q.together ? 'link' : 'link_off' }}
+                </mat-icon>
+                {{ q.question }}
+                <span class="muted">
+                  {{
+                    q.together
+                      ? '— all ' + q.quotes + ' quotes in chunk ' + chunkIndexes([q.chunk_id ?? ''])
+                      : '— quotes in different chunks'
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
       }
     }
-  }
-  @case ('curve') {
-    @if (semantic(); as trace) {
-      <app-distance-curve
-        [trace]="trace"
-        [text]="doc().canonical_text"
-        (selectSentence)="selectSentence($event)"
-      />
+    @case ('curve') {
+      @if (semantic(); as trace) {
+        <app-distance-curve
+          [trace]="trace"
+          [text]="doc().canonical_text"
+          (selectSentence)="selectSentence($event)"
+        />
+      }
+    }
+    @case ('calls') {
+      <div class="table-scroll">
+        <table class="grid grid--data">
+          <thead>
+            <tr>
+              <th>Passage</th>
+              <th>Model</th>
+              <th>Seconds</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (call of calls(); track $index) {
+              <tr>
+                <td>{{ call.passage }}</td>
+                <td>{{ call.provider }} · {{ call.model }}{{ call.cached ? ' (cached)' : '' }}</td>
+                <td>{{ (call.latency_ms / 1000).toFixed(1) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
-  @case ('calls') {
-    <div class="table-scroll">
-      <table class="grid grid--data">
-        <thead>
-          <tr>
-            <th>Passage</th>
-            <th>Model</th>
-            <th>Seconds</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (call of calls(); track $index) {
-            <tr>
-              <td>{{ call.passage }}</td>
-              <td>{{ call.provider }} · {{ call.model }}{{ call.cached ? ' (cached)' : '' }}</td>
-              <td>{{ (call.latency_ms / 1000).toFixed(1) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-}
+</div>
 
 <section class="inspector" aria-live="polite" aria-label="Selected chunk">
   @if (selectedChunk(); as c) {

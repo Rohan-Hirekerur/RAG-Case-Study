@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  model,
+} from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,7 +24,8 @@ import {
   toMarkdown,
 } from './parse-model';
 
-type View = 'page' | 'raw' | 'markdown' | 'elements' | 'tables';
+export type ParseView = 'page' | 'raw' | 'markdown' | 'elements' | 'tables';
+type View = ParseView;
 
 const HIDDEN_REASONS: Record<string, string> = {
   white_text: 'White text',
@@ -32,6 +40,7 @@ const HIDDEN_REASONS: Record<string, string> = {
   templateUrl: './parse-result.html',
   styleUrl: './parse-result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.as-rows]': 'compact()' },
 })
 export class ParseResultView {
   readonly result = input.required<ParseLabResult>();
@@ -40,18 +49,15 @@ export class ParseResultView {
   /** Compact mode (Compare tab): metrics and views only, no explanations. */
   readonly compact = input(false);
 
-  /** Documents without page geometry (Office, HTML) open on the Markdown view. */
-  protected readonly view = linkedSignal<ParsedDocument, View>({
-    source: this.doc,
-    computation: (doc, previous) =>
-      doc.pages.some((p) => !!p.width) ? (previous?.value ?? 'page') : 'markdown',
-  });
-  /** Keeps the page when switching parsers on the same document. */
-  protected readonly pageNumber = linkedSignal<ParsedDocument, number>({
-    source: this.doc,
-    computation: (doc, previous) =>
-      previous && previous.value <= doc.pages.length ? previous.value : 1,
-  });
+  /** The chosen view; a model so the Compare tab can switch A and B together. */
+  readonly view = model<View>('page');
+  /** The page shown; a model so the Compare tab can keep A and B on the same page. */
+  readonly pageNumber = model(1);
+  /** Documents without page geometry (Office, HTML) show Markdown instead of the page. */
+  protected readonly shownView = computed<View>(() =>
+    this.view() === 'page' && !this.hasGeometry() ? 'markdown' : this.view(),
+  );
+  protected readonly page = computed(() => Math.min(this.pageNumber(), this.doc().pages.length));
   protected readonly selected = linkedSignal<ParsedDocument, number | null>({
     source: this.doc,
     computation: () => null,
@@ -72,7 +78,7 @@ export class ParseResultView {
   protected readonly pageElements = computed(() =>
     this.doc()
       .elements.map((element, index) => ({ element, index }))
-      .filter((e) => e.element.page === this.pageNumber()),
+      .filter((e) => e.element.page === this.page()),
   );
   protected readonly typeCounts = computed(() =>
     Object.entries(this.metrics().element_counts).map(([type, count]) => ({

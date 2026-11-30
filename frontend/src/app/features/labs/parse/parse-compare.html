@@ -1,29 +1,29 @@
 <div class="surface-card setup">
   <app-lab-document [disabled]="busy()" />
-  <div class="configs">
-    <div class="configs__col">
-      <h3><span class="tag tag--a">A</span></h3>
-      <app-parse-config
-        label="A"
-        [parsers]="store.parsers.value() ?? []"
-        [transforms]="store.transforms.value() ?? []"
-        [format]="store.format()"
-        [disabled]="busy()"
-        [(config)]="store.configA"
-      />
-    </div>
-    <div class="configs__col">
-      <h3><span class="tag tag--b">B</span></h3>
-      <app-parse-config
-        label="B"
-        [parsers]="store.parsers.value() ?? []"
-        [transforms]="store.transforms.value() ?? []"
-        [format]="store.format()"
-        [disabled]="busy()"
-        [(config)]="store.configB"
-      />
-    </div>
-  </div>
+  <app-compare-settings
+    [(open)]="settingsOpen"
+    [summaryA]="summary(store.configA())"
+    [summaryB]="summary(store.configB())"
+  >
+    <app-parse-config
+      slot="a"
+      label="A"
+      [parsers]="store.parsers.value() ?? []"
+      [transforms]="store.transforms.value() ?? []"
+      [format]="store.format()"
+      [disabled]="busy()"
+      [(config)]="store.configA"
+    />
+    <app-parse-config
+      slot="b"
+      label="B"
+      [parsers]="store.parsers.value() ?? []"
+      [transforms]="store.transforms.value() ?? []"
+      [format]="store.format()"
+      [disabled]="busy()"
+      [(config)]="store.configB"
+    />
+  </app-compare-settings>
   <div class="actions">
     <button
       mat-flat-button
@@ -147,7 +147,7 @@
     </section>
   }
 
-  <section class="side-by-side" aria-label="Both results">
+  <section class="side-by-side side-by-side--rows" aria-label="Both results" style="--rows: 6">
     <div class="surface-card">
       <h3><span class="tag tag--a">A</span> {{ pair.a.doc.parser_id }}</h3>
       <app-parse-result
@@ -155,6 +155,8 @@
         [doc]="pair.a.doc"
         [documentId]="pair.a.result.document_id"
         [compact]="true"
+        [(view)]="view"
+        [(pageNumber)]="page"
       />
     </div>
     <div class="surface-card">
@@ -164,6 +166,8 @@
         [doc]="pair.b.doc"
         [documentId]="pair.b.result.document_id"
         [compact]="true"
+        [(view)]="view"
+        [(pageNumber)]="page"
       />
     </div>
   </section>

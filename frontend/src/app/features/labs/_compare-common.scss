@@ -1,0 +1,39 @@
+// Shared by the Compare tabs and their settings bar: A/B columns and tags.
+
+.configs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h3 {
+    margin: 0 0 8px;
+  }
+}
+
+.configs__col {
+  min-width: 0;
+}
+
+.tag {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  vertical-align: middle;
+}
+
+.tag--a {
+  background: #c2185b;
+}
+
+.tag--b {
+  background: #1565c0;
+}
