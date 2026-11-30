@@ -242,6 +242,10 @@ Each phase ends with a demo you can run, and includes drafting the Learn content
   - Finance sample with pdfplumber: fixed 200-character windows contain 5/8 gold quotes and cut the table mid-row; structure-aware hybrid contains 7/8, keeps table, caption and footnote together, and is the only chunker with no cut tables or orphan headings across the three samples. The same chunks measured with MiniLM's 256-token limit lose 319 characters of the table.
   - `recipes/structured.yaml` is the first alternative recipe: pdfplumber, structure-aware hybrid, breadcrumb.
 
+**Phase 3.5 — Compare layout and word-level page geometry** (added after Phase 3; see [ADR 0007](adr/0007-word-geometry-and-compare-layout.md))
+- **Build:** collapsible Compare settings with one-line summaries; results aligned row by row (CSS subgrid) with shared view, page and selection; a per-file word index and an order-independent alignment that places any parser's text on the page at word level, with confidence, unplaced text and missed words.
+- **Demo:** pypdf gets a page overlay whose reading path zig-zags across the finance table; a fixed-size chunk cut is visible inside a table row; a fused two-column line maps to boxes in both columns.
+
 **Phase 4 — Labs 3–4: Embedding and vector store**
 - **Build:**
   - All embedders and the embedding cache, the prefix toggle, Matryoshka truncation, sparse indexes.

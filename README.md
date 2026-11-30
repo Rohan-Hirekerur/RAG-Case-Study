@@ -56,13 +56,14 @@ This checklist and the changelog are updated, and committed, at the end of every
 - [x] Demo: fixed 200-character windows cut the finance table mid-row (flagged, containment 5/8); structure-aware keeps it whole (7/8), with the multi-hop evidence in one chunk
 - [x] Tests: 149 backend, 4 integration, 41 frontend unit, 13 Playwright end-to-end
 
-### Phase 3.5: Compare layout and word-level page geometry (in progress)
+### Phase 3.5: Compare layout and word-level page geometry (done)
 
 - [x] Compare tabs: settings collapse to one-line A/B summaries when a comparison runs; results line up row by row (CSS subgrid); one view and page switch for both sides; chunk selection shared by text span when both sides chunk the same parsed text
 - [x] Geometry index: every word on each text-layer page with its box, cached per file
 - [x] Order-independent alignment of any parser's text to those words (n-gram anchors plus spatial proximity), with confidence and "not placed" / "not extracted" reporting
-- [ ] Page view at word level for every PDF parser: chunk tints with exact cut positions, element colours, reading-order path, words the parser missed
-- [ ] Demo: pypdf gets a page overlay; a fixed-size cut shows inside the finance table row; a fused two-column line maps to boxes in both columns
+- [x] Page view at word level for every PDF parser: chunk tints with exact cut positions, element colours, reading-order path, words the parser missed
+- [x] Demo: pypdf gets a page overlay (706/706 words placed) whose reading path zig-zags across the table; a fixed-size cut shows inside the finance table row; a fused two-column line maps to boxes in both columns
+- [x] Tests: 157 backend, 4 integration, 46 frontend unit, 16 Playwright end-to-end
 
 ### Phase 4: Embedding and vector store labs (next)
 

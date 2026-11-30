@@ -4,7 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import type { Chunk, ChunkLabResult, ParsedDocument } from '../../../core/api/types';
-import { ElementPaint, PageView } from '../parse/page-view';
+import { spansAt } from '../parse/page-geometry';
+import { ElementPaint, PageView, WordPaint } from '../parse/page-view';
 import { ChunkInspector } from './chunk-inspector';
 import {
   CHUNK_TINTS,
@@ -20,6 +21,7 @@ import { TokenHistogram } from './token-histogram';
 /** Chunk tints for page boxes (SVG needs real colours) and the split-element colour. */
 const TINT_COLORS = ['#1e88e5', '#00897b', '#8e24aa', '#ef6c00'];
 const SPLIT_COLOR = '#d32f2f';
+const OVERLAP_COLOR = '#37474f';
 
 export interface Span {
   start: number;
@@ -142,6 +144,24 @@ export class ChunkResultView {
       };
     };
   });
+
+  /** Word-level page colouring: each word takes the tint of the chunk(s) covering it. */
+  protected readonly wordPaint = computed<WordPaint>(() => {
+    const chunks = this.chunks();
+    return (offset) => {
+      const hits = spansAt(chunks, offset).map((i) => chunks[i].index);
+      if (!hits.length) return null;
+      if (hits.length > 1) {
+        return { color: OVERLAP_COLOR, label: `In chunks ${rangeLabel(hits)} (overlap)` };
+      }
+      return { color: TINT_COLORS[hits[0] % TINT_COLORS.length], label: `Chunk ${hits[0]}` };
+    };
+  });
+
+  protected selectOffset(offset: number): void {
+    const chunk = this.chunks().find((c) => c.start <= offset && offset < c.end);
+    this.select(chunk?.index);
+  }
 
   protected tint(segmentChunks: number[]): number {
     return segmentChunks.length ? segmentChunks[0] % CHUNK_TINTS : -1;

@@ -107,11 +107,36 @@
           </button>
         }
       </div>
+      <div class="page-tools">
+        <mat-button-toggle-group
+          [value]="boxMode()"
+          (change)="boxMode.set($event.value)"
+          aria-label="Boxes on the page"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="words" data-testid="boxes-words">Words</mat-button-toggle>
+          <mat-button-toggle value="elements" data-testid="boxes-elements"
+            >Elements</mat-button-toggle
+          >
+        </mat-button-toggle-group>
+        @if (boxMode() === 'words') {
+          <mat-slide-toggle
+            [checked]="showOrder()"
+            (change)="showOrder.set($event.checked)"
+            data-testid="toggle-reading-order"
+          >
+            Reading order
+          </mat-slide-toggle>
+        }
+      </div>
       <div class="page-split" [class.page-split--compact]="compact()">
         <app-page-view
           [documentId]="documentId()"
           [doc]="doc()"
           [pageNumber]="page()"
+          [parsedKey]="result().key"
+          [mode]="boxMode()"
+          [showOrder]="showOrder()"
           [(selected)]="selected"
         />
         <ol class="els" [attr.aria-label]="'Elements on page ' + page()">

@@ -194,6 +194,11 @@ cd backend && uv add <pkg> && uv lock && cd .. && docker compose build api && do
 - **Chunk spans mean "what is embedded".** Small-to-big chunkers widen `text` into `meta["window"]`; propositions keep the passage span. New chunkers must follow this or the diagnostics lie (ADR 0006).
 - **Screenshots of long pages:** the app scrolls inside its own container, so `fullPage: true` captures only the viewport. Set a tall viewport first (see `shot()` in `e2e/phase3.spec.ts`).
 - **LLM chunk techniques on local gemma4** take about 30–60 s per call (the contextual enricher sends the whole document each time). Use `only_chunks` / `max_passages` to keep experiments small.
+- **Placing parsed text on the page (ADR 0007):** never trust a parser's own reading order, and never use an order-preserving diff to align it. pypdf fuses two-column lines and reads tables column by column. `core/geometry.py` matches tokens to same-text words anywhere on the page and lets spatial reading cost choose (Viterbi). An element box for a fused line spans the gutter and is wrong; word boxes stay right.
+- **Tuning that alignment:** the unplaced cost must exceed two page-wide jumps (it is 9), or a scrambled table's cells get skipped rather than placed. Word extractors and parsers split tight table cells differently (pdfplumber "1987-04-12Denver", pypdf "5.4%6.1%", sometimes reversed), hence the slice/union fallback. Ignore punctuation-only words when reporting "missed" words. Low confidence means "short repeated token, placed by proximity".
+- **Compare layout:** result views keep a fixed set of top-level `.row` wrappers and set `host: { '[class.as-rows]': 'compact()' }` (`display: contents`), so the Compare grid's subgrid lines A and B up. Conditional blocks at the top level break the alignment, so wrap them in a row.
+- **`ng-content select` only matches static attributes:** `slot="a"` projects, `[attr.slot]` inside `@for` does not. Keep projected forms alive with `[hidden]` rather than `@if`.
+- **Selection by span, not index:** chunk numbers differ between configurations. A text span is comparable only when both sides share a parsed key, so share it only then.
 
 ---
 

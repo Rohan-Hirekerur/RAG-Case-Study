@@ -52,3 +52,46 @@ test('Compare collapses settings, aligns rows and switches views together', asyn
   await page.getByTestId('toggle-settings').click();
   await expect(page.getByTestId('chunker-select-A')).toBeVisible();
 });
+
+test('pypdf gets a word-level page overlay with its reading order', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'load-parse', 'Playground');
+  await pick(page, 'parser-select', /pypdf/);
+  await page.getByTestId('run-parse').click();
+  await expect(page.getByTestId('fact-survival')).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('radio', { name: 'Page' }).click();
+  await page.getByRole('tab', { name: '3', exact: true }).click();
+  const svg = page.locator('app-page-view svg');
+  await expect(svg).toHaveAttribute('data-mode', 'words', { timeout: 15_000 });
+  await expect(page.locator('app-page-view rect.word')).not.toHaveCount(0);
+  await expect(page.getByTestId('geometry-note')).toContainText(/(\d+)\/\1 parsed words placed/);
+  await page.getByTestId('toggle-reading-order').click();
+  await expect(page.getByTestId('reading-order')).toBeVisible();
+  await shot(page, 'phase3_5-pypdf-words');
+
+  await page.getByTestId('boxes-elements').click();
+  await expect(svg).toHaveAttribute('data-mode', 'elements');
+});
+
+test('a fixed-size cut shows inside the finance table row', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'chunk', 'Playground');
+  await pick(page, 'chunker-select', /Fixed-size/);
+  await page.getByTestId('run-chunk').click();
+  await expect(page.getByTestId('tables-cut')).toContainText('1/1', { timeout: 60_000 });
+  await page.getByRole('radio', { name: 'Page' }).click();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(page.locator('app-page-view svg')).toHaveAttribute('data-mode', 'words', {
+    timeout: 15_000,
+  });
+  const titles = await page.locator('app-page-view rect.word title').allTextContents();
+  const chunkOf = (t: string) => t.match(/^Chunk (\d+)/)?.[1];
+  const cut = titles.some(
+    (t, i) =>
+      t.includes('“Energy”') &&
+      titles[i + 1]?.includes('“Systems”') &&
+      chunkOf(t) !== chunkOf(titles[i + 1]),
+  );
+  expect(cut).toBe(true);
+  await shot(page, 'phase3_5-chunk-words');
+});

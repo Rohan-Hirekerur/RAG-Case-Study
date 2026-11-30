@@ -462,6 +462,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/documents/{document_id}/geometry/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Page Geometry
+     * @description Where each word of a parsed document sits on one page of the PDF.
+     *
+     *     Works for any parser: the parsed text is aligned to the file's own words, so pypdf gets
+     *     word boxes too. Pages without a text layer (scans) return no words; OCR parsers draw their
+     *     own boxes there.
+     */
+    get: operations['page_geometry_api_documents__document_id__geometry__key__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/chunks/{key}': {
     parameters: {
       query?: never;
@@ -1360,6 +1384,45 @@ export interface components {
        */
       has_text_layer: boolean;
     };
+    /** PageGeometry */
+    PageGeometry: {
+      /** Page */
+      page: number;
+      /** Width */
+      width: number;
+      /** Height */
+      height: number;
+      /**
+       * Text Layer
+       * @description The page has extractable words to align to
+       */
+      text_layer: boolean;
+      /**
+       * Words
+       * @description Parsed tokens in canonical-text order
+       */
+      words: components['schemas']['PlacedWord'][];
+      /**
+       * Unplaced
+       * @description Canonical spans on this page that match no word
+       */
+      unplaced?: [number, number][];
+      /**
+       * Missing
+       * @description Words on the page that the parsed text never uses
+       */
+      missing?: components['schemas']['Word'][];
+      /**
+       * Tokens
+       * @default 0
+       */
+      tokens: number;
+      /**
+       * Placed
+       * @default 0
+       */
+      placed: number;
+    };
     /**
      * ParseLabResult
      * @description What a parse run returns (its ``result``) and what the lab UI renders.
@@ -1513,6 +1576,32 @@ export interface components {
        *     }
        */
       query: components['schemas']['QueryConfig'];
+    };
+    /**
+     * PlacedWord
+     * @description One parsed token placed on the page.
+     */
+    PlacedWord: {
+      /** X0 */
+      x0: number;
+      /** Y0 */
+      y0: number;
+      /** X1 */
+      x1: number;
+      /** Y1 */
+      y1: number;
+      /**
+       * Start
+       * @description Token start in canonical_text
+       */
+      start: number;
+      /** End */
+      end: number;
+      /**
+       * Confidence
+       * @enum {string}
+       */
+      confidence: 'high' | 'low';
     };
     /** ProviderLimits */
     ProviderLimits: {
@@ -1982,6 +2071,19 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** Word */
+    Word: {
+      /** Text */
+      text: string;
+      /** X0 */
+      x0: number;
+      /** Y0 */
+      y0: number;
+      /** X1 */
+      x1: number;
+      /** Y1 */
+      y1: number;
     };
     /** WorkspaceCreate */
     WorkspaceCreate: {
@@ -2849,6 +2951,40 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HiddenTextFlag'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  page_geometry_api_documents__document_id__geometry__key__get: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        document_id: string;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PageGeometry'];
         };
       };
       /** @description Validation Error */

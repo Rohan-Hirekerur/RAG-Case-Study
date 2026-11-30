@@ -52,3 +52,6 @@ export type SplitTable = Schemas['SplitTable'];
 export type OrphanHeading = Schemas['OrphanHeading'];
 export type ChunkFlag = Schemas['Flag'];
 export type TokenizerSpec = Schemas['TokenizerSpec'];
+export type PageGeometry = Schemas['PageGeometry'];
+export type PlacedWord = Schemas['PlacedWord'];
+export type PageWord = Schemas['Word'];

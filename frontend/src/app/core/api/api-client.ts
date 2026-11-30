@@ -150,6 +150,14 @@ export function pageImageUrl(documentId: string, page: number, dpi = 110): strin
   return `${API_BASE}/documents/${encodeURIComponent(documentId)}/pages/${page}/image?dpi=${dpi}`;
 }
 
+/** Word geometry of one page: a parsed document's text placed on the PDF's own words. */
+export function pageGeometryUrl(documentId: string, parsedKey: string, page: number): string {
+  return (
+    `${API_BASE}/documents/${encodeURIComponent(documentId)}/geometry/` +
+    `${encodeURIComponent(parsedKey)}?page=${page}`
+  );
+}
+
 /** Human-readable message for an HTTP or runtime error (FastAPI puts details in `detail`). */
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {

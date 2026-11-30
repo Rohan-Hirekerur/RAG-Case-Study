@@ -9,10 +9,11 @@ import {
 import { KeyValuePipe } from '@angular/common';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import type { ParseLabResult, ParsedDocument, ParsedElement } from '../../../core/api/types';
-import { PageView } from './page-view';
+import { BoxMode, PageView } from './page-view';
 import {
   ELEMENT_STYLES,
   ElementType,
@@ -36,7 +37,14 @@ const HIDDEN_REASONS: Record<string, string> = {
 /** Everything one parse run produced: metrics, the page with boxes, and four parsed views. */
 @Component({
   selector: 'app-parse-result',
-  imports: [KeyValuePipe, MatButtonToggleModule, MatIconModule, MatTooltipModule, PageView],
+  imports: [
+    KeyValuePipe,
+    MatButtonToggleModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatTooltipModule,
+    PageView,
+  ],
   templateUrl: './parse-result.html',
   styleUrl: './parse-result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +61,10 @@ export class ParseResultView {
   readonly view = model<View>('page');
   /** The page shown; a model so the Compare tab can keep A and B on the same page. */
   readonly pageNumber = model(1);
+  /** Page boxes: parsed words placed on the page (any parser), or the parser's own elements. */
+  readonly boxMode = model<BoxMode>('words');
+  /** Draw the order in which the parsed text visits the words on the page. */
+  readonly showOrder = model(false);
   /** Documents without page geometry (Office, HTML) show Markdown instead of the page. */
   protected readonly shownView = computed<View>(() =>
     this.view() === 'page' && !this.hasGeometry() ? 'markdown' : this.view(),

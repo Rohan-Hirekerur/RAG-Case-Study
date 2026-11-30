@@ -15,6 +15,7 @@ import type { ParseConfig } from './parse-model';
 import { lineDiff, percent, seconds, shortId, toMarkdown, withContext } from './parse-model';
 import { CompareSettings } from '../compare/compare-settings';
 import { slotSummary } from '../compare/compare-summary';
+import type { BoxMode } from './page-view';
 import { ParseResultView, ParseView } from './parse-result';
 
 /** Which direction is better; 'neither' for descriptive counts. */
@@ -108,6 +109,8 @@ export class ParseCompare {
   /** One view and one page for both sides. */
   protected readonly view = signal<ParseView>('page');
   protected readonly page = signal(1);
+  protected readonly boxMode = signal<BoxMode>('words');
+  protected readonly showOrder = signal(false);
   protected readonly shortId = shortId;
 
   protected readonly both = computed(() => {

@@ -49,7 +49,7 @@ The **Playground** runs one chunker, plus optional enrichers, on a parsed docume
 - **Split tables**: a table cut mid-row, or split into pieces whose rows have lost the header. A table split *between* rows with its header repeated is reported but not flagged.
 - **Orphan headings**: chunks that end with a heading, separating it from the text it introduces.
 
-The views draw chunk boundaries over the text and over the page, where an element split across chunks turns red. Click any chunk to compare `text` (what the LLM sees) with `embed_text` (what is vectorised). For the semantic chunker, the **distance curve** shows every sentence boundary, the threshold and each cut. The **Compare** tab runs two configurations side by side, metric by metric and quote by quote.
+The views draw chunk boundaries over the text and over the page. On the page every parsed word takes its chunk's tint, for any PDF parser, so a fixed-size cut inside a table row shows exactly where it falls (on the finance table, between "Energy" and "Systems"). Click any chunk to compare `text` (what the LLM sees) with `embed_text` (what is vectorised). For the semantic chunker, the **distance curve** shows every sentence boundary, the threshold and each cut. The **Compare** tab runs two configurations side by side, metric by metric and quote by quote.
 
 ### What the samples show
 

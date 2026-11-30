@@ -93,3 +93,8 @@ Each step is cached separately, so changing the last transform doesn't re-parse 
 3. On the manual, compare pdfplumber with RapidOCR and read the diff.
 4. On the HR policies, run any parser and read the red alert.
 5. Turn on *Table format → One sentence per row* and watch fact survival drop. The facts are all still there, but the quotes no longer match word for word. It's a reminder that a metric is only as good as its matcher.
+6. Parse the finance report with pypdf, open **Page → 3** and switch on **Reading order**. Every parsed word is placed on the page, even though pypdf reports no positions, and the line through them zig-zags across the segment table. That zig-zag is the scrambled table you saw as text. With pdfplumber the line sweeps row by row.
+
+### Seeing any parser's output on the page
+
+Only some parsers report where their text sits (pdfplumber, Docling, OCR). For the rest, the lab extracts every word on the page once, from the PDF itself, and places the parser's text on those words. It does not assume the parser read the page in order. Each word may match any word with the same text on its page, and the most readable path wins. So a two-column page that a parser fused into single lines still lands correctly: each word in its own column, with the reading path jumping across the gutter. Dashed boxes are words on the page that the parser never produced; dotted ones were placed with low confidence (short repeated tokens such as "9.7%"). A scanned page has no words to align to, so the view falls back to the OCR parser's own boxes. The **Elements** toggle shows the parser's own boxes.

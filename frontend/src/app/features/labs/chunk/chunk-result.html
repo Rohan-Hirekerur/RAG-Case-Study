@@ -120,13 +120,19 @@
         }
       </div>
       <p class="hint muted">
-        Element boxes take their chunk's tint; red boxes are elements split across chunks.
+        Each parsed word takes its chunk's tint, so a cut inside a line or a table row shows exactly
+        where it falls. Dark slate: words in two chunks (overlap); grey: in no chunk; dashed: on the
+        page but missing from the parsed text. Click a word to inspect its chunk.
       </p>
       <app-page-view
         [documentId]="result().document_id"
         [doc]="doc()"
         [pageNumber]="page()"
         [paint]="paint()"
+        [parsedKey]="result().parsed_key"
+        [wordPaint]="wordPaint()"
+        [highlight]="focus()"
+        (pickOffset)="selectOffset($event)"
       />
     }
     @case ('sizes') {

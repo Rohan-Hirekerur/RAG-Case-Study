@@ -2,6 +2,31 @@
 
 One entry per phase, newest first. The checklist of what's done and what's next is in the [README](README.md#progress); the full design is in [docs/architecture.md](docs/architecture.md).
 
+## Phase 3.5: Compare layout and word-level page geometry — 2026-11-30
+
+### Added
+
+- **Compare tabs that fit on screen** (Load & Parse and Chunk):
+  - The A/B settings collapse to one-line summaries when a comparison runs, such as `Fixed-size windows (size 200) · pdfplumber (layout heuristics) · bge-small`, listing only the parameters changed from defaults. "Edit settings" reopens them, with nothing lost.
+  - Results line up row by row: both cards share one CSS subgrid, so tiles, flags, view switches and views start at the same height even when one side has more flags.
+  - One view, page, box-mode and reading-order switch for both sides. In the Chunk Compare, selecting a chunk highlights the chunk in B covering the same text, when both sides chunk the same parsed document.
+- **Word-level page geometry for every PDF parser:**
+  - `core/geometry.py` extracts every word on each text-layer page once per file (cached by hash). It then places any parser's text on those words with an order-independent alignment: a Viterbi pass over same-text candidates, scored by reading distance. Double claims are resolved, fused cells handled, and each word carries a confidence.
+  - It reports parsed text that couldn't be placed, and words on the page the parser never produced.
+  - Served page by page at `GET /api/documents/{id}/geometry/{parsed_key}`, cached per parse.
+- **Page view at word level:** pypdf and MarkItDown now get overlays.
+  - Load & Parse colours words by element and can draw the **reading-order path**, showing how a parser walks the page. Missed words are dashed, and an Elements toggle keeps the parser's own boxes.
+  - The Chunk lab colours words by chunk, so a cut inside a line or table row shows exactly where it falls. Overlap is dark slate and text in no chunk is grey.
+  - Scanned pages fall back to OCR boxes.
+- [ADR 0007](docs/adr/0007-word-geometry-and-compare-layout.md); `e2e/phase3_5.spec.ts`; geometry unit tests, including a PDF whose text runs across two columns.
+
+### Notes
+
+- **Placement on the samples:** pypdf finance 706/706 tokens, pdfplumber finance 708/711 (the rest are placeholders with no words), pdfplumber HR 675/675. Words are extracted in about 0.5 s per file and aligned in about 0.1 s per parse; both are cached.
+- **Two-column pages:** a parser that fuses columns into one line produces a wrong element box (spanning the gutter), but word placement stays accurate. The fused line maps to two strips, one per column, and the reading path shows the zig-zag. This needs an alignment that doesn't assume both texts share an order; an order-preserving diff would leave one column unplaced.
+- **Remaining inaccuracy:** short repeated tokens without distinctive neighbours can land on the wrong instance; they are marked low confidence and drawn dotted.
+- One full Playwright run during development reported 14 of 16 passed, probably two retries while the geometry cache was cold. The next two full runs passed 16/16.
+
 ## Phase 3: Chunking and enrichment lab — 2026-11-29
 
 ### Added
