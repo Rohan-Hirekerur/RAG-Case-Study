@@ -59,8 +59,8 @@ This checklist and the changelog are updated, and committed, at the end of every
 ### Phase 3.5: Compare layout and word-level page geometry (in progress)
 
 - [x] Compare tabs: settings collapse to one-line A/B summaries when a comparison runs; results line up row by row (CSS subgrid); one view and page switch for both sides; chunk selection shared by text span when both sides chunk the same parsed text
-- [ ] Geometry index: every word on each text-layer page with its box, cached per file
-- [ ] Order-independent alignment of any parser's text to those words (n-gram anchors plus spatial proximity), with confidence and "not placed" / "not extracted" reporting
+- [x] Geometry index: every word on each text-layer page with its box, cached per file
+- [x] Order-independent alignment of any parser's text to those words (n-gram anchors plus spatial proximity), with confidence and "not placed" / "not extracted" reporting
 - [ ] Page view at word level for every PDF parser: chunk tints with exact cut positions, element colours, reading-order path, words the parser missed
 - [ ] Demo: pypdf gets a page overlay; a fixed-size cut shows inside the finance table row; a fused two-column line maps to boxes in both columns
 

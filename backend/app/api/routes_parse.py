@@ -9,9 +9,11 @@ from fastapi import APIRouter, Query, Response
 
 from app.api.deps import ServicesDep
 from app.core.documents import ParsedDocument
+from app.core.geometry import PageGeometry
 from app.core.render import render_page_png
 from app.core.runs import RunKind, RunStatus
 from app.eval.hidden_text import HiddenTextFlag
+from app.pipelines.geometry import document_geometry
 from app.pipelines.parse_lab import ParseLabResult, hidden_text_flags
 from app.services.documents import InvalidUploadError
 from app.storage.artifacts import ArtifactNotFoundError
@@ -88,3 +90,29 @@ async def hidden_text(document_id: str, services: ServicesDep) -> list[HiddenTex
     """Text a reader can't see but a parser extracts (white, tiny or off-page)."""
     document = await services.documents.get(document_id)
     return await hidden_text_flags(services.artifacts, services.documents, document)
+
+
+@router.get("/documents/{document_id}/geometry/{key}", response_model=PageGeometry)
+async def page_geometry(
+    document_id: str,
+    key: str,
+    services: ServicesDep,
+    page: Annotated[int, Query(ge=1)] = 1,
+) -> PageGeometry:
+    """Where each word of a parsed document sits on one page of the PDF.
+
+    Works for any parser: the parsed text is aligned to the file's own words, so pypdf gets
+    word boxes too. Pages without a text layer (scans) return no words; OCR parsers draw their
+    own boxes there.
+    """
+    document = await services.documents.get(document_id)
+    if document.content_type != "application/pdf":
+        raise InvalidUploadError("Page geometry is only available for PDFs")
+    ref = await services.artifacts.get_ref(key)
+    if ref is None or ref.kind != "parsed":
+        raise ArtifactNotFoundError(key)
+    geometry = await document_geometry(services.artifacts, services.documents, document, key)
+    found = next((p for p in geometry.pages if p.page == page), None)
+    if found is None:
+        raise InvalidUploadError(f"Page {page} does not exist")
+    return found
